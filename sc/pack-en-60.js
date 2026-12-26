@@ -7,7 +7,7 @@ function U(d,t,k,ph,pair,who,dl,gist,swap,read,o){SPECS.push({d:d,t:t,k:k,ph:ph,
 
 /* ===== 招呼与求救 ===== */
 U(8,"早安，再见","和邻居打招呼，再自然地道别",["Good morning!|早安！","How's it going?|最近好吗？","See you later!|待会见！（再见）","Have a good day!|祝你有美好的一天！"],
-"bag|包包|back|后面|后缀要停住。bag 的 g 轻轻震动，back 的 k 只有气。","邻居",
+"bag|包包|back|后面|词尾要停住。bag 的 g 轻轻震动，back 的 k 只有气。","邻居",
 [">Good morning!|早安！","<*Good morning/hi/hello/hey*!|早安！",">How's it going?|最近好吗？","<*Good/fine/great/well*, thanks.|很好，谢谢。",">Great! I have to run.|太好了！我得赶快走了。","<*See you/bye/have a good/later*!|待会见！"],
 "邻居为什么要走了？|他有事要忙|他生病了|他听不懂","Good {}!|morning=早安|afternoon=午安|evening=晚上好",["这张卡片适合什么时候送？","Good morning! Have a good day!","早上|晚上睡前|生病时","morning 是早上。"]);
 U(9,"你好吗","回答「你好吗」，再反问对方",["How are you?|你好吗？","I'm good, thanks. And you?|我很好，谢谢。你呢？","Not bad.|还不错。","I'm a little tired.|我有一点累。"],
@@ -15,15 +15,15 @@ U(9,"你好吗","回答「你好吗」，再反问对方",["How are you?|你好�
 [">Hey! How are you?|嗨！你好吗？","<I'm *good/fine/ok/great/tired/well*, thanks. *And you/how about you/you*?|我很好，谢谢。你呢？",">I'm a little tired today.|我今天有点累。","<*Take care/oh/sorry/me too/rest*.|保重，好好休息。",">Thanks! See you.|谢谢！再见。","<*See you/bye/later*!|再见！"],
 "同事今天怎么样？|有点累|很生气|很饿","I'm {}.|good=很好|tired=累了|hungry=饿了|busy=很忙",["Amy 现在怎么样？","Hi! I'm a little tired today. And you? — Amy","有点累|很开心|在生气","a little tired，有一点累。"]);
 U(10,"请说慢一点","听不懂时，让对方放慢并重说",["Sorry, I don't understand.|抱歉，我听不懂。","Please speak slowly.|请说慢一点。","Can you say that again?|你可以再说一次吗？","Got it. Thank you.|我懂了，谢谢。"],
-"can|可以|can't|不可以|肯定的 can 轻而短；否定的 can't 重而长，后缀突然停住。","柜台人员",
+"can|可以|can't|不可以|肯定的 can 轻而短；否定的 can't 重而长，词尾突然停住。","柜台人员",
 [">You need to fill out this form and bring it to window six.|你需要填这张表，拿到六号窗口。","<Sorry, I *don't understand/slow/slowly/sorry/again*.|抱歉，我听不懂。",">No problem. This form. Window six.|没问题。这张表。六号窗口。","<*Window six/window 6/six/6*?|六号窗口？",">Yes, that's right.|对，没错。","<*Got it/thank/ok*. Thank you.|我懂了，谢谢。"],
 "表格要拿到几号窗口？|六号|四号|十号","Please {}.|speak slowly=说慢一点|write it down=写下来|say it again=再说一次",["你该去哪里？","#WINDOW 6","六号窗口|六楼|第六街","window 是窗口，也是窗户。"]);
 U(11,"这个怎么说","问出一个东西的英文和拼法",["What's this called?|这个叫什么？","How do you spell that?|怎么拼？","What does it mean?|这是什么意思？","How do you say it in English?|用英文怎么说？"],
-"bad|不好|bat|球棒；蝙蝠|bad 的元音拉长，后缀轻轻收住。","老师",
+"bad|不好|bat|球棒；蝙蝠|bad 的元音拉长，词尾轻轻收住。","老师",
 [">Hi! Do you have a question?|嗨！你有问题吗？","<Yes. *What's this/what is this/called/say*?|有。这个叫什么？",">It's an umbrella.|这是雨伞。","<How do you *spell* that?|怎么拼？",">U-M-B-R-E-L-L-A.|U-M-B-R-E-L-L-A。","<*Got it/thank/umbrella*. Thank you.|我懂了，谢谢。"],
 "学生问的东西是什么？|雨伞|包包|雨衣","What's {} in English?|this=这个|that=那个|the word=这个字",["这个字是什么？","#UMBRELLA","雨伞|帽子|手机","刚才老师拼给你听过。"]);
 U(12,"请帮我一下","开口请人帮一个小忙",["Excuse me, can you help me?|不好意思，你可以帮我吗？","Can you take a picture for us?|你可以帮我们拍照吗？","One more, please.|请再一张。","You're very kind.|你人真好。"],
-"rope|绳子|robe|长袍；浴袍|后缀的 p 只有气，b 会震动。","路人",
+"rope|绳子|robe|长袍；浴袍|词尾的 p 只有气，b 会震动。","路人",
 ["<Excuse me, can you *help/take/picture/photo* me?|不好意思，你可以帮我吗？",">Sure! What do you need?|当然！你需要什么？","<Can you take a *picture/photo* for us?|你可以帮我们拍照吗？",">Of course. Say cheese! Is this okay?|没问题。笑一个！这张可以吗？","<One *more/great/good/yes/perfect*, please.|请再一张。",">Here you go.|给你。","<*Thank you/thank/kind*! You're very kind.|谢谢！你人真好。"],
 "他请路人做什么？|拍照|带路|借钱","Can you {}?|help me=帮我|take a picture=拍照|open the door=开门|wait a minute=等一下",["这里可以拍照吗？","#NO PHOTOS","不可以|可以|要付钱","NO 加上名词，就是禁止。"]);
 U(13,"单元验收：不让对话断掉","在图书馆听不懂时，让对话继续到办完事",["I'm looking for a book.|我在找一本书。","Where should I go?|我该去哪里？","Can you show me?|你可以带我看吗？","That's very helpful.|这帮了大忙。"],
@@ -93,7 +93,7 @@ U(27,"单元验收：打电话预约","用电话约好剪头发的日期、时�
 
 /* ===== 点餐 ===== */
 U(29,"有两位吗","进餐厅，要到想要的座位",["A table for two, please.|两位，谢谢。","Do you have a reservation?|您有订位吗？","Can we sit by the window?|我们可以坐窗边吗？","How long is the wait?|要等多久？"],
-"I can sit here.|我可以坐这里|I can't sit here.|我不可以坐这里|can't 说得重，后缀停住。","带位员",
+"I can sit here.|我可以坐这里|I can't sit here.|我不可以坐这里|can't 说得重，词尾停住。","带位员",
 [">Hi! Do you have a reservation?|嗨！有订位吗？","<No. A table for *two/2/three/four*, please.|没有。两位，谢谢。",">It's about a ten-minute wait. Is that okay?|大约等十分钟，可以吗？","<*Sure/ok/yes/fine/that's*, that's fine.|可以，没问题。",">Mei, party of two? Your table is ready.|美，两位？您的座位好了。","<Can we sit by the *window*?|我们可以坐窗边吗？",">Of course. Right this way.|当然，这边请。","<*Thank* you.|谢谢。"],
 "要等多久？|十分钟|二十分钟|不用等","A table for {}, please.|two=两位|four=四位|six=六位",["看到这个牌子，你该怎么做？","#PLEASE WAIT TO BE SEATED","等人带位|自己找位子|站着吃","等店员带你入座。"]);
 U(30,"点主餐","问推荐并点一份主餐",["What do you recommend?|你推荐什么？","I'll have the chicken.|我要鸡肉。","What comes with it?|有附什么？","That sounds good.|听起来不错。"],
@@ -108,11 +108,11 @@ U(32,"再来一点","用餐中加点，并反映送错的餐",["Can I get some m
 "fork|叉子|folk|民间的；人们|fork 要卷舌，folk 不卷。","服务生",
 [">Here's your steak. Enjoy!|您的牛排，请慢用！","<Excuse me, I ordered the *fish/chicken/ordered*.|不好意思，我点的是鱼。",">Oh, I'm so sorry! I'll fix that.|喔，真抱歉！我马上处理。","<No *problem/worries/ok/fine*.|没关系。",">Here's your fish. Can I get you anything else?|您的鱼来了。还需要什么吗？","<Some more *water/fork/napkins*, please.|请再给我一些水。",">Right away.|马上来。","<*Thank* you.|谢谢。"],
 "送错了什么？|牛排|鱼|水","Can I get {}?|a fork=叉子|a napkin=餐巾纸|some more water=多一点水|the menu=菜单",["这杯饮料可以续杯吗？","#FREE REFILLS","可以，免费|不可以|要加钱","refill 是再倒满。"]);
-U(33,"结帐与小费","要帐单、付款，并打包",["Can I get the check, please?|请给我帐单。","Can we split the bill?|我们可以分开付吗？","Can I get a box?|可以给我一个打包盒吗？","Keep the change.|不用找了。"],
+U(33,"结账与小费","要帐单、付款，并打包",["Can I get the check, please?|请给我帐单。","Can we split the bill?|我们可以分开付吗？","Can I get a box?|可以给我一个打包盒吗？","Keep the change.|不用找了。"],
 "check|帐单；支票|chick|小鸡|check 嘴巴开一点，chick 小一点。","服务生",
 [">How was everything?|餐点还好吗？","<It was *great/good/delicious/wonderful*. Can I get a box?|很好吃。可以给我打包盒吗？",">Sure. Any dessert today?|好的。要甜点吗？","<No, thanks. Just the *check/bill*, please.|不用，谢谢。请给我帐单。",">Here you go. Cash or card?|给您。现金还是刷卡？","<*Card/cash*, please.|刷卡，谢谢。",">Thank you! Have a good night.|谢谢！晚安。","<*You too/thank/good night*!|你也是！"],
 "客人有没有吃甜点？|没有|有|打包带走","Can I get the {}?|check=帐单|receipt=收据|menu=菜单",["小费要另外给吗？","SUBTOTAL $40.00\nTAX $3.20\nTIP $______\nTOTAL $______","要，自己填|已经含在内|不能给","TIP 空白，表示由你填。美国餐厅有人服务的座位通常要给小费，先看帐单有没有已经加上。"]);
-U(34,"单元验收：吃一顿晚餐","从入座到结帐，独立完成一顿晚餐",["I have a reservation for six o'clock.|我订了六点的位子。","Is there anything without meat?|有不含肉的餐吗？","I'll have the same.|我要一样的。","Everything was delicious.|每道都很好吃。"],
+U(34,"单元验收：吃一顿晚餐","从入座到结账，独立完成一顿晚餐",["I have a reservation for six o'clock.|我订了六点的位子。","Is there anything without meat?|有不含肉的餐吗？","I'll have the same.|我要一样的。","Everything was delicious.|每道都很好吃。"],
 "I'd like water.|我想要水|I like water.|我喜欢水|I'd 的 d 很轻，但意思不同：想要／喜欢。","服务生",
 [">Good evening. Do you have a reservation?|晚安。有订位吗？","<Yes, for *six/6/seven/two/Lin/yes* o'clock. Mei Lin.|有，六点，林美。",">Right this way. What can I get you?|这边请。要点什么？","<I'll *have/like/get/take/fish/chicken* the fish, please.|我要鱼，谢谢。",">Sorry, we're out of fish tonight.|抱歉，今晚鱼卖完了。","<OK. What do you *recommend/chicken/then/have*?|好。你推荐什么？",">The vegetable pasta is great.|蔬菜意大利面很棒。","<That *sounds/good/great/ok/pasta* good.|听起来不错。",">How was your dinner?|晚餐还好吗？","<*Delicious/great/good*. Can I get the check, please?|很好吃。请给我帐单。"],
 "什么卖完了？|鱼|意大利面|鸡肉","I'll have the {}.|same=一样的|pasta=意大利面|soup=汤|salad=沙拉",["哪一道不含肉？","DINNER\nBeef noodles $15\nVegetable pasta $14\nChicken rice $13","Vegetable pasta|Beef noodles|Chicken rice","beef 牛肉，chicken 鸡肉，vegetable 蔬菜。"],{exam:1});
@@ -159,15 +159,15 @@ U(43,"大小和颜色","要到你要的尺寸和颜色",["Do you have this in bl
 U(44,"试穿","找到试衣间，说出合不合身",["Can I try this on?|我可以试穿吗？","It's too tight.|太紧了。","It fits well.|很合身。","It's too long.|太长了。"],
 "thank|感谢|sank|沉了|thank 咬舌尖。很多人说成 sank you。","店员",
 ["<Can I *try* this on?|我可以试穿吗？",">Sure. The fitting rooms are in the back.|可以，试衣间在后面。","<*Thank/ok* you.|谢谢。",">How does it fit?|合身吗？","<It's too *tight/small/big/long/short/large*.|太紧了。",">Let me get you a larger one.|我拿大一点的给您。","<This one *fits/good/great/perfect* well. I'll take it.|这件很合身，我买了。"],
-"第一件怎么了？|太紧|太长|太贵","It's too {}.|tight=紧|big=大|long=长|short=短|expensive=贵",["这个房间是做什么的？","#FITTING ROOM","试衣服|结帐|休息","fit 是合身，fitting room 是试衣间。"]);
+"第一件怎么了？|太紧|太长|太贵","It's too {}.|tight=紧|big=大|long=长|short=短|expensive=贵",["这个房间是做什么的？","#FITTING ROOM","试衣服|结账|休息","fit 是合身，fitting room 是试衣间。"]);
 U(45,"有打折吗","问折扣，并决定买不买",["Is this on sale?|这个有特价吗？","It's twenty percent off.|打八折。","Do you have anything cheaper?|有便宜一点的吗？","I'll think about it.|我考虑一下。"],
 "mouth|嘴巴|mouse|老鼠；鼠标|mouth 最后咬舌尖。","店员",
 ["<Is this on *sale/discount*?|这个有特价吗？",">Yes! It's twenty percent off today.|有！今天打八折。","<How *much* is it now?|现在多少钱？",">It's forty dollars.|40 元。","<Do you have anything *cheaper/less*?|有便宜一点的吗？",">This one is twenty-five.|这个 25 元。","<OK. I'll *take/think/get/buy* it.|好，我买了。",">Great choice!|好眼光！","<*Thank* you.|谢谢。"],
 "今天的折扣是？|少付 20%|少付 80%|买一送一","Do you have anything {}?|cheaper=便宜一点|bigger=大一点|smaller=小一点|else=别的",["原价 100 元，现在要付多少？","#30% OFF","70 元|30 元|130 元","30% off 是减掉三成，也就是中文的七折。"]);
-U(46,"付款","结帐时回答店员的问题",["Did you find everything okay?|东西都找到了吗？","Can I pay by card?|可以刷卡吗？","I don't need a bag.|我不需要袋子。","Can I get a receipt?|可以给我收据吗？"],
+U(46,"付款","结账时回答店员的问题",["Did you find everything okay?|东西都找到了吗？","Can I pay by card?|可以刷卡吗？","I don't need a bag.|我不需要袋子。","Can I get a receipt?|可以给我收据吗？"],
 "they|他们|day|日子|they 咬舌尖震动，day 舌尖顶住。","收银员",
 [">Hi! Did you find everything okay?|嗨！东西都找到了吗？","<*Yes/yeah*, thank you.|有，谢谢。",">Do you need a bag?|需要袋子吗？","<*No/yes/bag*, I don't need a bag.|不用，我不需要袋子。",">Your total is thirty-two sixteen.|总共 32.16 元。","<Can I pay by *card/cash*?|可以刷卡吗？",">Sure. Tap or insert your card.|可以，感应或插卡。","<Can I get a *receipt*, please?|可以给我收据吗？"],
-"总共多少钱？|32.16 元|32.60 元|23.16 元","Can I pay by {}?|card=卡片|phone=手机|check=支票",["这条结帐信道有什么限制？","#10 ITEMS OR LESS","最多 10 件|至少 10 件|10 元以下","or less，或更少。"]);
+"总共多少钱？|32.16 元|32.60 元|23.16 元","Can I pay by {}?|card=卡片|phone=手机|check=支票",["这条结账通道有什么限制？","#10 ITEMS OR LESS","最多 10 件|至少 10 件|10 元以下","or less，或更少。"]);
 U(47,"我要退货","说明原因，退货或换货",["I'd like to return this.|我想退这个。","It doesn't work.|它不能用。","Can I exchange it?|我可以换吗？","Here's my receipt.|这是我的收据。"],
 "those|那些|doze|打瞌睡|those 咬舌尖，doze 舌尖顶住。","客服人员",
 [">Hi. How can I help?|嗨，需要什么服务？","<I'd like to *return/exchange* this.|我想退这个。",">Is anything wrong with it?|有什么问题吗？","<Yes. It doesn't *work/broken/small/big/fit*.|有，它不能用。",">Do you have your receipt?|有收据吗？","<Yes. *Here/yes/receipt* is my receipt.|有，这是我的收据。",">Refund or exchange?|退款还是换货？","<*Refund/exchange/new*, please.|退款，谢谢。"],
@@ -240,7 +240,7 @@ U(2,"可以得安息","读懂马太福音 11:28，用它邀请一位疲倦的朋
 [">I'm so tired these days.|我最近好累。","<I'm *sorry/oh* to hear that. Can I share something?|听你这么说我很难过。我可以分享一句话吗？",">Sure.|好啊。","<Jesus said, \"*Come to me/come/rest*, and I will give you rest.\"|耶稣说：「到我这里来，我就使你们得安息。」",">That's beautiful.|好美的话。","<Can I *pray* for you?|我可以为你祷告吗？",">Yes, please.|好，请。","<*Thank/lord/jesus/god* you, Lord, for my friend.|主啊，谢谢祢，为我的朋友。"],
 "朋友最近怎么样？|很累|很开心|很忙着搬家","I will give you {}.|rest=安息|peace=平安|hope=盼望",["耶稣邀请哪些人来？","Come to me, all you who labor and are heavily burdened, and I will give you rest. (Matthew 11:28)","劳苦担重担的人|有学问的人|年轻的人","凡劳苦担重担的人可以到我这里来，我就使你们得安息（马太福音 11:28，和合本）。"],FU);
 U(3,"神爱世人","读懂约翰福音 3:16，能说出其中的重点",["God loves you.|神爱你。","God so loved the world.|神爱世人。","He gave his Son.|祂赐下祂的儿子。","Whoever believes in him has eternal life.|信祂的人有永生。"],
-"life|生命|live|住；活|life 后缀只有气；live 的 i 短，后缀震动。","慕道朋友",
+"life|生命|live|住；活|life 词尾只有气；live 的 i 短，词尾震动。","慕道朋友",
 [">What do Christians believe?|基督徒相信什么？","<We believe God *loves/love/loved* you.|我们相信神爱你。",">How do you know?|你怎么知道？","<He gave his *Son/jesus*.|祂赐下祂的儿子。",">Why did he do that?|为什么这样做？","<So we can have eternal *life/live*.|使我们可以得永生。",">I want to know more.|我想知道更多。","<Let's *read/talk/come/meet* the Bible together.|我们一起读圣经吧。"],
 "朋友最后怎么说？|想知道更多|不想听|已经信了","God loves {}.|you=你|me=我|the world=世人|your family=你的家人",["谁可以得永生？","For God so loved the world, that he gave his only born Son, that whoever believes in him should not perish, but have eternal life. (John 3:16)","一切信祂的人|只有好人|只有以色列人","whoever 是「无论谁」。神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不致灭亡，反得永生（约翰福音 3:16，和合本）。"],FU);
 U(4,"世界的光","读懂约翰福音 8:12",["I am the light of the world.|我是世界的光。","Follow me.|跟从我。","I was in the dark.|我曾在黑暗中。","Now I see the light.|现在我看见光。"],
@@ -252,7 +252,7 @@ U(5,"凡事都能","读懂腓立比书 4:13，为朋友加油",["I can do all th
 [">I want to quit. This is too hard.|我想放弃，太难了。","<Don't *give up/quit*.|不要放弃。",">But I'm not strong.|可是我不够坚强。","<Christ *strengthens/strong/strength/gives/christ/god* me. He can help you, too.|基督加给我力量，祂也能帮助你。",">Really?|真的吗？","<Yes. I'll *pray* for you.|真的。我会为你祷告。",">Thank you. I needed that.|谢谢你，我很需要这句话。","<*You're welcome/welcome/god bless/anytime*. God bless you.|不客气，神祝福你。"],
 "朋友原本想怎么样？|放弃|搬家|请假","He gives me {}.|strength=力量|peace=平安|joy=喜乐",["力量从哪里来？","I can do all things through Christ who strengthens me. (Philippians 4:13)","基督|自己的努力|朋友","我靠着那加给我力量的，凡事都能做（腓立比书 4:13，和合本）。"],FU);
 U(6,"见证一：从前的我","用两三句说出信主以前的光景",["Before I knew Jesus, I was lonely.|认识耶稣以前，我很孤单。","I was always worried.|我总是忧虑。","I tried to do everything by myself.|我什么都想靠自己。","I had no peace.|我没有平安。"],
-"piece|一片|peas|豌豆|piece 后缀只有气，和 peace 同音；peas 会震动。","朋友",
+"piece|一片|peas|豌豆|piece 词尾只有气，和 peace 同音；peas 会震动。","朋友",
 [">Can I ask you something? Why do you go to church?|可以问你一件事吗？你为什么去教会？","<*Before/i was/my life*, I was lonely.|以前我很孤单。",">Really? What was your life like?|真的吗？你以前的生活是怎样？","<I was always *worried/busy/angry/tired/sad/afraid*.|我总是忧虑。",">I know that feeling.|我懂那种感觉。","<I had no *peace/hope/joy*.|我没有平安。"],
 "他以前总是怎样？|忧虑|开心|生病","I was {}.|lonely=孤单|worried=忧虑|angry=生气|proud=骄傲",["作者以前靠谁？","Before I knew Jesus, I tried to do everything by myself. I was busy and tired. I had no peace.","靠自己|靠朋友|靠耶稣","by myself，靠我自己。"],FU);
 U(7,"见证二：遇见耶稣","说出你怎样认识耶稣",["A friend took me to church.|朋友带我去教会。","I heard about God's love.|我听见神的爱。","I asked Jesus into my life.|我请耶稣进到我的生命里。","He forgave me.|祂赦免了我。"],

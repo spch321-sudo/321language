@@ -1,7 +1,7 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='2.0.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='2.0.1', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
 var $=function(i){return document.getElementById(i);}, V=$('v');

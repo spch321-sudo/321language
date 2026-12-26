@@ -3,11 +3,11 @@
    lines=[语言, 原文, 中文, 读音]；选择题第一个选项是正解，画面会自动打乱 */
 var KEYS = [
  {n:'声音', q:'哪些声音会改变意思？', zh:'声调：妈／马', en:'元音松紧：ship／sheep', ja:'长短音：おばさん／おばあさん', ko:'松音与紧音：달／딸'},
- {n:'文本', q:'声音怎么写下来？', zh:'一字一音节', en:'26 个字母，有例外', ja:'汉字加两套假名', ko:'拼音方块字，一块一个音节：한글'},
+ {n:'文字', q:'声音怎么写下来？', zh:'一字一音节', en:'26 个字母，有例外', ja:'汉字加两套假名', ko:'拼音方块字，一块一个音节：한글'},
  {n:'词块', q:'哪些话总是整句出现？', zh:'不好意思', en:'Can I get…?', ja:'すみません', ko:'주세요（请给我）'},
  {n:'语序', q:'谁、做、什么，怎么排？', zh:'我喝咖啡', en:'I drink coffee', ja:'我、咖啡、喝', ko:'我、咖啡、喝（和日文一样）'},
  {n:'变化', q:'时间、否定、疑问藏在哪里？', zh:'加字：了、不、吗', en:'换字或加助动词：drank、don’t、do', ja:'改句尾：ます、ました、ません', ko:'改句尾：마셔요、마셨어요'},
- {n:'交互', q:'没听懂时怎么补救？', zh:'请再说一次', en:'Can you say that again?', ja:'もう一度お願いします', ko:'다시 한번 말해 주세요'},
+ {n:'互动', q:'没听懂时怎么补救？', zh:'请再说一次', en:'Can you say that again?', ja:'もう一度お願いします', ko:'다시 한번 말해 주세요'},
  {n:'场合', q:'对谁要怎么说？', zh:'你／您', en:'Can I…?／Could I…?', ja:'普通体／敬语', ko:'반말（半语）／존댓말（敬语）'}
 ];
 var LANG = {'en-US':'美式英文','ja-JP':'日文','ko-KR':'韩文','id-ID':'印尼文'};
@@ -81,7 +81,7 @@ var LESSONS = [
 {id:'c6', day:6, title:'读懂五个招牌', task:'看懂出口、营业中、洗手间', steps:[
  {g:0,k:4,t:'recall',l:['en-US','I don’t drink coffee.','我不喝咖啡。']},
  {g:0,k:4,t:'recall',x:1,l:['en-US','Do you drink coffee?','你喝咖啡吗？']},
- {g:0,k:1,t:'info',h:'文本是声音的照片',p:['有的文本拍下声音，例如英文本母、日文假名和韩文。有的文本拍下意思，例如汉字。','日文两种都用。你本来就认得汉字，所以日文招牌已经懂了一半。','韩文看起来陌生，其实是把两三个拼音叠成一块字。很多词还是从汉字来的，听声音就猜得到。']},
+ {g:0,k:1,t:'info',h:'文字是声音的照片',p:['有的文字拍下声音，例如英文字母、日文假名和韩文。有的文字拍下意思，例如汉字。','日文两种都用。你本来就认得汉字，所以日文招牌已经懂了一半。','韩文看起来陌生，其实是把两三个拼音叠成一块字。很多词还是从汉字来的，听声音就猜得到。']},
  {g:1,k:1,t:'info',h:'出口',p:['同一个意思，三张照片。'],lines:[['en-US','EXIT','出口'],['ja-JP','出口','出口','deguchi'],['ko-KR','출구','出口（汉字「出口」的韩文读音）','chul-gu']]},
  {g:1,k:1,t:'info',h:'营业中与洗手间',p:['美国人说 restroom，家里的才常说 bathroom。'],lines:[['en-US','OPEN','营业中'],['en-US','RESTROOM','洗手间'],['ja-JP','お手洗い','洗手间','otearai'],['ko-KR','영업 중','营业中（汉字「营业中」的韩文读音）','yeong-eop jung'],['ko-KR','화장실','洗手间（汉字「化妆室」的韩文读音）','hwa-jang-sil']]},
  {g:2,k:1,t:'say',l:['en-US','Where’s the restroom?','洗手间在哪里？'],tip:'rest 说重一点。这一句出国一定用得到。'},
@@ -94,12 +94,12 @@ var LESSONS = [
 {id:'c7', day:7, title:'打开一种没学过的语言', task:'用七把钥匙拆解印尼文', steps:[
  {g:0,k:5,t:'recall',l:['en-US','Where’s the restroom?','洗手间在哪里？']},
  {g:0,k:3,t:'info',h:'今天换你当侦探',p:['接下来是印尼文，你应该没有学过。不要背，用钥匙去开。'],lines:[['id-ID','Saya minum kopi.','我喝咖啡。','sa-ya mi-num ko-pi'],['id-ID','Saya minum teh.','我喝茶。','sa-ya mi-num teh']]},
- {g:1,k:3,t:'quiz',q:'鑰匙四・語序：比较两句，minum 是什么意思？',show:'Saya minum kopi.　Saya minum teh.',o:['喝','我','咖啡'],w:'两句都有、位置在中间的就是动作。印尼文和中文一样是「我・喝・咖啡」。'},
- {g:1,k:4,t:'quiz',q:'鑰匙五・變化：多了 tidak，意思是「我不喝咖啡」。tidak 是？',show:'Saya tidak minum kopi.',play:['id-ID','Saya tidak minum kopi.'],o:['不','昨天','吗'],w:'放在动作前面，和中文的「不」一样。'},
+ {g:1,k:3,t:'quiz',q:'钥匙四・语序：比较两句，minum 是什么意思？',show:'Saya minum kopi.　Saya minum teh.',o:['喝','我','咖啡'],w:'两句都有、位置在中间的就是动作。印尼文和中文一样是「我・喝・咖啡」。'},
+ {g:1,k:4,t:'quiz',q:'钥匙五・变化：多了 tidak，意思是「我不喝咖啡」。tidak 是？',show:'Saya tidak minum kopi.',play:['id-ID','Saya tidak minum kopi.'],o:['不','昨天','吗'],w:'放在动作前面，和中文的「不」一样。'},
  {g:1,k:4,t:'quiz',q:'这句是「昨天我喝咖啡」。动作 minum 有没有变？',show:'Kemarin saya minum kopi.',play:['id-ID','Kemarin saya minum kopi.'],o:['没有变','变了'],w:'只加上 kemarin（昨天），动作不变，又和中文一样。'},
- {g:2,k:2,t:'say',l:['id-ID','Terima kasih.','谢谢。','tə-ri-ma ka-sih'],tip:'鑰匙三・詞塊：整块说。'},
- {g:2,k:5,t:'say',x:1,l:['id-ID','Maaf, bisa diulang?','抱歉，可以重复吗？','ma-af, bi-sa di-u-lang'],tip:'鑰匙六・互動：先带走求救句。'},
- {g:3,k:1,t:'quiz',q:'鑰匙二・文字：印尼文用什么写？',show:'Saya minum teh.',o:['和英文一样的字母','汉字','假名'],w:'而且念法很规则，看到就几乎能念。'},
+ {g:2,k:2,t:'say',l:['id-ID','Terima kasih.','谢谢。','tə-ri-ma ka-sih'],tip:'钥匙三・词块：整块说。'},
+ {g:2,k:5,t:'say',x:1,l:['id-ID','Maaf, bisa diulang?','抱歉，可以重复吗？','ma-af, bi-sa di-u-lang'],tip:'钥匙六・互动：先带走求救句。'},
+ {g:3,k:1,t:'quiz',q:'钥匙二・文字：印尼文用什么写？',show:'Saya minum teh.',o:['和英文一样的字母','汉字','假名'],w:'而且念法很规则，看到就几乎能念。'},
  {g:4,k:3,t:'order',q:'任务：说出「我不喝茶」',l:['id-ID','Saya tidak minum teh.','我不喝茶。','sa-ya ti-dak mi-num teh'],a:['Saya','tidak','minum','teh']},
  {g:4,k:6,t:'plan',h:'我的学习清单',p:'选一种你最想学的语言，写下你想先弄懂的事。写一两格就可以，会存在这支手机里。'}
 ]}

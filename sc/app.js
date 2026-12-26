@@ -1,7 +1,7 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='2.0.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='2.0.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
 var $=function(i){return document.getElementById(i);}, V=$('v');
@@ -309,8 +309,8 @@ function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.n+'
  '<h2>字的大小</h2><div class="seg">'+[[18,'标准'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
  '<h2>听见自己的进步</h2><p>现在录一次，学完课程再录一次。请用你正在学的语言说：你是谁、你喜欢什么、你今天做了什么。不会说也没关系，说多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
  '<h2>测试这支手机</h2><p>检查录音、语音辨识和朗读能不能用。</p>'+btn('test','开始测试','wide')+'<div id="ts" role="status"></div>'+
- '<h2>换手机或备份</h2><p>把进度码拷贝起来，贴到新手机就能接着学。录音不会包含在内。</p><div class="row">'+btn('bk','拷贝进度码')+btn('rs','粘贴进度码')+'</div><div id="bx"></div><h2>使用说明</h2><p><a class="abtn" href="manual.html">打开图文使用说明</a></p><h2>我的数据</h2><p>进度与录音只存在这支手机，不会上传。使用语音辨识时，声音会交由手机或浏览器的语音服务处理。使用 AI 对话时，你说的文本会送到 AI 服务产生回答。</p><div id="wp">'+btn('wipe','删除全部数据','wide')+'</div>'+
- '<p class="note">语言学习通 '+VER+'<br>貴格會新埔教會・國度321空中团契</p></div>');drawBA();}
+ '<h2>换手机或备份</h2><p>把进度码复制起来，贴到新手机就能接着学。录音不会包含在内。</p><div class="row">'+btn('bk','复制进度码')+btn('rs','粘贴进度码')+'</div><div id="bx"></div><h2>使用说明</h2><p><a class="abtn" href="manual.html">打开图文使用说明</a></p><h2>我的资料</h2><p>进度与录音只存在这支手机，不会上传。使用语音辨识时，声音会交由手机或浏览器的语音服务处理。使用 AI 对话时，你说的文字会送到 AI 服务产生回答。</p><div id="wp">'+btn('wipe','删除全部资料','wide')+'</div>'+
+ '<p class="note">语言学习通 '+VER+'<br>贵格会新埔教会・国度321空中团契</p></div>');drawBA();}
 var baRec=null;
 function drawBA(){db(function(d){var h=function(m){if(!$('ba'))return;$('ba').innerHTML=[['a','现在的我'],['b','学完以后的我']].map(function(x){return '<div class="line"><div><b>'+x[1]+'</b><span>'+(baRec===x[0]?'录音中…':m[x[0]]?'已录好':'还没录')+'</span></div>'+(m[x[0]]&&!baRec?btn('baplay','听','',x[0]):'')+(baRec===x[0]?btn('bastop','停止','rec on',x[0]):baRec?'':btn('barec',m[x[0]]?'重录':'录音','',x[0]))+'</div>';}).join('');};
   if(!d)return h({});var m={},t=d.transaction('rec').objectStore('rec'),q=t.get('a'),r=t.get('b');r.onsuccess=function(){m.a=q.result;m.b=r.result;drawBA.m=m;h(m);};});}
@@ -371,9 +371,9 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'aihelp':aiHelp(v);break;
  case 'aiend':aiFinish(false);break;
  case 'airand':if(!cloud){toast('AI 对话要在正式网址上才能使用');break;}var dn=MAIN.filter(function(l){return S.fin[l.id]&&l.steps.some(function(q){return q.t==='ai';});});if(!dn.length)dn=[lessonBy(S.course==='ja-JP'?'j12':S.course==='ko-KR'?'k12':'e14')];var pl=shuffle(dn)[0].steps.filter(function(q){return q.t==='ai';})[0];document.body.className='in';paint('<header class="bar">'+btn('tab','离开','txt','talk')+'</header><article class="step">'+aiHtml(pl.s)+'</article><footer id="ft" class="foot"></footer>');break;
- case 'bk':var bc=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bx').innerHTML='<label>进度码<input id="bi" readonly value="'+bc+'"></label>';$('bi').select();try{navigator.clipboard.writeText(bc).then(function(){toast('已拷贝进度码');},function(){toast('请长按进度码拷贝');});}catch(e){toast('请长按进度码拷贝');}break;
+ case 'bk':var bc=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bx').innerHTML='<label>进度码<input id="bi" readonly value="'+bc+'"></label>';$('bi').select();try{navigator.clipboard.writeText(bc).then(function(){toast('已复制进度码');},function(){toast('请长按进度码复制');});}catch(e){toast('请长按进度码复制');}break;
  case 'rs':$('bx').innerHTML='<label>把进度码贴在这里<input id="bi"></label><p class="note">这支手机现在的进度会被取代。</p>'+btn('rs2','用这个进度','wide');break;
- case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;setCourse(S.course);save();font();go('today');toast('进度已还原');}catch(e){toast('进度码不完整，请重新拷贝');}break;
+ case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;setCourse(S.course);save();font();go('today');toast('进度已还原');}catch(e){toast('进度码不完整，请重新复制');}break;
  case 'rgo':rv={a:dueList(+v),i:0,o:0};vReview();break;
  case 'rflip':rv.o=1;vReview();speak(rv.a[rv.i].l[0],rv.a[rv.i].l[1]);break;
  case 'rrate':rate(rv.a[rv.i].l,+v);rv.i++;rv.o=0;vReview();break;
@@ -384,7 +384,7 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'bastop':recStop(function(b){baRec=null;db(function(d){if(!d)return toast('这里不能保存录音');var x=d.transaction('rec','readwrite');x.objectStore('rec').put(b,v);x.oncomplete=drawBA;});});break;
  case 'baplay':hush();$('bamsg').innerHTML='<audio controls playsinline src="'+URL.createObjectURL(drawBA.m[v])+'"></audio>';var ba=$('bamsg').firstChild,bp=ba.play();if(bp&&bp['catch'])bp['catch'](function(){});break;
  case 'wipe':$('wp').innerHTML='<p><b>进度、复习和录音都会删除，无法复原。</b></p><div class="row">'+btn('tab','取消','big2','me')+btn('wipe2','确定删除')+'</div>';break;
- case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};setCourse('en-US');font();go('today');toast('数据已删除');break;
+ case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};setCourse('en-US');font();go('today');toast('资料已删除');break;
 }}
 function font(){document.documentElement.style.fontSize=S.fs+'px';}
 document.addEventListener('click',function(e){var b=e.target;while(b&&b!==document&&!(b.getAttribute&&b.getAttribute('data-a')))b=b.parentNode;if(!b||b===document)return;unlock();on(b.getAttribute('data-a'),b.getAttribute('data-v'),b);});

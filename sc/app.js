@@ -1,7 +1,7 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='3.0.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='3.0.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural']};
 /* 整句用更自然的 HD 真人级语音；单字、字母、相近音用标准语音，发音较稳定 */
@@ -159,7 +159,7 @@ function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,rate=opt.slow?0.65
     var began=false;u.rate=rate*0.92;u.onstart=function(){began=true;};u.onend=function(){began=true;fin();};u.onerror=fin;speak.u=u;try{speechSynthesis.resume();}catch(e){}speechSynthesis.speak(u);
     setTimeout(function(){if(g===gen&&!began&&!speechSynthesis.speaking)toast('声音没有播出来'+(lastErr?'（'+lastErr+'）':'')+'。请把音量调大、关掉静音，再按一次。');},3000);setTimeout(fin,3500+text.length*160);}
   lastErr='';var wt=setTimeout(function(){if(g===gen)toast('声音加载中…');},900);
-  getAudio(lang,text,opt.v,function(url){clearTimeout(wt);if(g===gen)playUrl(url,rate,fin,function(){if(g===gen)native();});},function(){clearTimeout(wt);native();});}
+  getAudio(lang,text,opt.v,function(url){clearTimeout(wt);if($('toast').textContent==='声音加载中…')$('toast').className='';if(g===gen)playUrl(url,rate,fin,function(){if(g===gen)native();});},function(){clearTimeout(wt);native();});}
 
 /* ---------- 录音 ---------- */
 var rec=null, chunks=[], myUrl=null, stream=null;
@@ -198,7 +198,7 @@ function vToday(){said=[];var L=nextLesson(),n=dueList().length,p=S.pos[L.id]||0
   if(n)h+='<div class="pad">'+btn('tab','有 '+n+' 句该复习了','wide','review')+'</div>';
   var dn=MAIN.filter(function(l){return S.fin[l.id];}).length;
   function li(l){var d=S.fin[l.id];return '<li>'+btn('open','<em>'+l.day+'</em><span><b>'+esc(l.title)+'</b><small>'+(d?'已完成，可以再练':esc(l.task))+'</small></span>',d?'ok':'',l.id)+'</li>';}
-  h+='<div class="pad"><h2>'+CO.n+'课程</h2><p>已完成 '+dn+' 天，共 '+CO.days+' 天。'+(CO.or?'学完能读'+CO.bible+'原文。':S.course==='en-US'?'':'前 7 天共通课和其他会话语言共用。')+'</p><meter class="full" min="0" max="'+CO.days+'" value="'+dn+'" aria-label="完成天数"></meter>'+UN.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
+  h+='<div class="pad"><h2>'+CO.n+'课程</h2><p>已完成 '+dn+' 天，共 '+CO.days+' 天。'+(CO.or?'学完能用原文一个字一个字读'+CO.bible+'。':S.course==='en-US'?'':'前 7 天共通课和其他会话语言共用。')+'</p><meter class="full" min="0" max="'+CO.days+'" value="'+dn+'" aria-label="完成天数"></meter>'+UN.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
    (S.course!=='en-US'?'</div>':'<h2>选修</h2><details class="unit"><summary><b>圣经英文与分享见证</b><small>八课，想学的人再打开。经文为 World English Bible 与和合本。</small></summary><ol class="less">'+ELEC.map(li).join('')+'</ol></details></div>');
   paint(h);}
 
@@ -397,7 +397,7 @@ function keyPct(k){var a=0,d=0;MAIN.forEach(function(L){L.steps.forEach(function
 function vMap(){said=[];paint('<div class="pad"><h1>语言地图</h1><p>每种语言都要回答这七个问题，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已练习">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韩文</dt><dd>'+k.ko+'</dd><dt>希伯来文</dt><dd>'+mixed(k.he)+'</dd><dt>希腊文</dt><dd>'+mixed(k.el)+'</dd></dl></details>';}).join('')+(CO.or?'<h2>你认得多少</h2><p>已学 '+wordsKnown()[0]+' 个字。'+CO.bible+'原文每 100 个字，就有大约 '+wordsKnown()[1]+' 个是你学过的。</p>'+btn('sos',CO.n+'字母表','wide'):'<h2>'+CO.n+'十二个句型</h2><p>换掉一个词，就多一句话。</p>')+CO.pat.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow([S.course,p[1],p[2]]);}).join('')+'</div>');}
 function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.or?CO.n+'字母表':CO.n+'救急卡：'+CO.sos.length+' 句',CO.or?'wide':'wide sos')+
  '<h2>字的大小</h2><div class="seg">'+[[18,'标准'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
- '<h2>听见自己的进步</h2><p>现在录一次，学完课程再录一次。请用你正在学的语言说：你是谁、你喜欢什么、你今天做了什么。不会说也没关系，说多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
+ '<h2>听见自己的进步</h2><p>现在录一次，学完课程再录一次。'+(CO.or?'朗读课程第一天的经文。':'请用你正在学的语言说：你是谁、你喜欢什么、你今天做了什么。')+'不会说也没关系，说多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
  '<h2>测试这支手机</h2><p>检查录音、语音辨识和朗读能不能用。</p>'+btn('test','开始测试','wide')+'<div id="ts" role="status"></div>'+
  '<h2>换手机或备份</h2><p>把进度码复制起来，贴到新手机就能接着学。录音不会包含在内。</p><div class="row">'+btn('bk','复制进度码')+btn('rs','粘贴进度码')+'</div><div id="bx"></div><h2>使用说明</h2><p><a class="abtn" href="manual.html">打开图文使用说明</a></p><h2>我的资料</h2><p>进度与录音只存在这支手机，不会上传。使用语音辨识时，声音会交由手机或浏览器的语音服务处理。使用 AI 对话时，你说的文字会送到 AI 服务产生回答。</p><div id="wp">'+btn('wipe','删除全部资料','wide')+'</div>'+
  '<p class="note">语言学习通 '+VER+'<br>贵格会新埔教会・国度321空中团契</p></div>');drawBA();}

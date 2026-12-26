@@ -26,3 +26,12 @@ AI 對話沿用 `xiaozhi-proxy`，語音沿用 `azure-tts`，兩者只在 spch32
 英文經文：World English Bible（公有領域）。中文經文：和合本。
 
 貴格會新埔教會・國度321空中團契
+
+## 聖經原文課程（3.0.0）
+
+- 課文：`pack-he.js`、`pack-el.js`（各 40 課）。經文與字義不手打，改完執行 `python3 tools/orig/build_lessons.py` 產生 `pack-orig.js`，最後執行 `python3 tools/build_sc.py`。
+- 全本原文：`orig/*.json`，由 `tools/orig/build_data.py` 產生（用法見檔頭）。中文字義在 `tools/orig/gloss-he.txt`、`gloss-el.txt`，格式是「Strong 編號 字義」。
+- 拼音、朗讀文字與詞形說明：`orig.js`。聖名 יהוה 朗讀為「阿多乃」。
+- 簡體版共用根目錄的 `orig/`。看過的書卷存在瀏覽器快取 `ytbt-orig`；更新 `orig/` 時要改 `app.js` 的 `?v=`。
+
+資料來源與授權：Westminster Leningrad Codex（公有領域）；詞形分析 Open Scriptures Hebrew Bible（CC BY 4.0）；Nestle 1904 與詞形分析 biblicalhumanities.org（CC0）；Strong 字典 Open Scriptures（CC BY-SA）；和合本（公有領域）。

@@ -1,16 +1,16 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='2.1.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='3.0.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
-var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
+var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural']};
 /* 整句用更自然的 HD 真人級語音；單字、字母、相近音用標準語音，發音較穩定 */
 var HD={'en-US':['en-US-Emma','en-US-Andrew','en-US-Jenny','en-US-Brian'],'ja-JP':['ja-JP-Nanami','ja-JP-Masaru'],'ko-KR':['ko-KR-SunHi','ko-KR-Hyunsu']}, hdOff={};
 function hdVoice(lang,text,vi){var a=HD[lang];if(!a||hdOff[lang])return '';
   if(lang==='en-US'?text.split(/\s+/).length<3:(text.length<6||!/[\u3041-\u30fa\uac00-\ud7a3]/.test(text)))return '';
   return a[(vi||0)%a.length]+':DragonHDLatestNeural';}
 var $=function(i){return document.getElementById(i);}, V=$('v');
-var S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}}, tab='today', cur=null, rv=null, tk=null;
+var S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{},rd:{}}, tab='today', cur=null, rv=null, tk=null;
 try{var o=JSON.parse(localStorage.getItem('ytbt1')||'{}');for(var kk in o)S[kk]=o[kk];S.fs=+S.fs||20;}catch(e){}
 function save(){try{localStorage.setItem('ytbt1',JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/’/g,"'").replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
@@ -22,8 +22,14 @@ function toast(m){var t=$('toast');t.textContent=m;t.className='on';clearTimeout
 var COURSE={
  'en-US':{p:'e',n:'美式英文',days:60,u:UNITS,pat:PATTERNS,sos:SOS,sorry:['Sorry, what was that?','抱歉，你說什麼？'],resc:/\b(say|tell|explain).*\bagain|^(sorry,? )?again|repeat|pardon|speak slow|slower|slowly|what was that|don't understand/,ai:'American English',style:''},
  'ja-JP':{p:'j',n:'日文',days:37,u:UNITS_JA,pat:PATTERNS_JA,sos:SOS_JA,sorry:['すみません、もう一度お願いします。','不好意思，請再說一次。'],resc:/もう一度|もう1度|もういちど|ゆっくり(?!休|やす)|わかりません|分かりません/,ai:'Japanese',style:' Use polite です/ます style and mostly hiragana with common kanji.'},
- 'ko-KR':{p:'k',n:'韓文',days:37,u:UNITS_KO,pat:PATTERNS_KO,sos:SOS_KO,sorry:['죄송한데, 다시 한번 말해 주세요.','不好意思，請再說一次。'],resc:/다시|천천히|모르겠|못알아/,ai:'Korean',style:' Use polite 해요 style.'}};
-function rom(l){return l[3]||RO[l[1]]||'';}
+ 'ko-KR':{p:'k',n:'韓文',days:37,u:UNITS_KO,pat:PATTERNS_KO,sos:SOS_KO,sorry:['죄송한데, 다시 한번 말해 주세요.','不好意思，請再說一次。'],resc:/다시|천천히|모르겠|못알아/,ai:'Korean',style:' Use polite 해요 style.'},
+ 'he-IL':{p:'h',n:'希伯來文',or:'he',bible:'舊約',days:40,u:UNITS_HE,pat:[],sos:[],abc:ABC_HE},
+ 'el-GR':{p:'g',n:'希臘文',or:'el',bible:'新約',days:40,u:UNITS_EL,pat:[],sos:[],abc:ABC_EL}};
+LANG['he-IL']='希伯來文';LANG['el-GR']='希臘文';
+var OL={he:'he-IL',el:'el-GR'}, LEX={}, SC=/\/sc\//.test(location.pathname);
+function orOf(lang){return COURSE[lang]&&COURSE[lang].or;}
+function lexE(l){return function(n){var a=LEX[l]&&LEX[l][n];if(a)return [a[0],SC&&a[4]||a[1],a[2],a[3]];a=OW[l][n];return a?[a[0],a[1],'',a[2]]:null;};}
+function rom(l){return l[3]||RO[l[1]]||(orOf(l[0])?ORIG.rom(orOf(l[0]),l[1]):'');}
 function romOf(t){return RO[t]||'';}
 function clean(x){return x.replace(/\*([^*\/]+)[^*]*\*/g,'$1');}
 function two(x){var i=x.lastIndexOf('|');return [x.slice(0,i),x.slice(i+1)];}
@@ -63,9 +69,33 @@ function buildLesson(sp){var LG=sp.l||'en-US',f=sp.o.f,id=(f?'f':COURSE[LG].p)+s
   add(4,5,'talk',{id:id});add(4,6,'ai',{s:{l:LG,t:sp.t,k:sp.k,who:sp.who,day:sp.d,f:f,ph:sp.ph}});
   LESSONS.push(L);}
 SPECS.forEach(buildLesson);
+/* ---------- 聖經原文課：希伯來文、希臘文 ---------- */
+function oWord(l,n){var e=OW[l][n];return [OL[l],e[0],e[1],'',0,e[2]];}
+function plainV(l,ws){return ws.map(function(w){return w.split('|')[0].replace(/\//g,'');}).join(' ');}
+function buildO(sp){var l=sp.l,LG=OL[l],V0=OV[l+sp.d],ws=V0[0],L={id:COURSE[LG].p+sp.d,l:LG,day:sp.d,title:sp.t,task:sp.k,or:l,apply:sp.a,words:sp.w.map(function(n){return oWord(l,n);}),steps:[]};
+  var all=OSPEC.filter(function(x){return x.l===l;}),pool=[];all.forEach(function(x){if(Math.abs(x.d-sp.d)<6)x.w.forEach(function(n){pool.push(oWord(l,n));});});
+  function add(g,k,t,o){o.g=g;o.k=k;o.t=t;L.steps.push(o);}
+  function mean(w,s,x){var o=[w[2]];for(var i=0;o.length<3&&i<pool.length;i++){var c=pool[(i*7+s*3)%pool.length][2];if(o.indexOf(c)<0&&c.split('、')[0]!==w[2].split('、')[0])o.push(c);}return {q:'這個字是什麼意思？',x:x,l:LG,big:w[1],read:w[1],o:o,w:w[1]+'：'+w[2]+'。'};}
+  if(sp.d===1)add(0,2,'info',{h:'這門課帶你走到哪裡',p:['四十天，從一個字母都不認識，走到能拿著聖經原文，一個字一個字讀懂。','四十天只學兩百個最有用的字。'+(l==='he'?'希伯來聖經每一百個字，就有大約四十八個是它們。':'希臘文新約每一百個字，就有大約六十七個是它們。')+'其他的字，點一下就看得到意思和文法。','不必背誦，不必求快。每天只多認得一點點。']});
+  [[1,0],[1,3],[4,1],[9,2]].forEach(function(p,i){if(sp.d>p[0]){var z=all.filter(function(x){return x.d===sp.d-p[0];})[0];add(0,2,'quiz',mean(oWord(l,z.w[p[1]]),i,i>1?1:0));}});
+  if(sp.o.abc){var A=sp.o.abc.split(' ').map(function(c){return COURSE[LG].abc.filter(function(x){return x.split('|')[0]===c;})[0].split('|');});
+    add(1,1,'abc',{l:LG,c:A});[1,3].forEach(function(n,i){var a=A[n%A.length],o=[a[0],A[(n+1)%A.length][0],A[(n+2)%A.length][0]];add(1,1,'quiz',i?{q:'哪一個是 '+a[1]+'？',l:LG,o:o,w:a[0]+' 是 '+a[1]+'：'+a[2]+'。'}:{q:'你聽到哪一個字母？',play:[LG,a[3]],l:LG,o:o,w:a[0]+' 是 '+a[1]+'：'+a[2]+'。'});});}
+  add(1,4,'info',{h:sp.t,p:sp.p,tb:sp.o.tb,l:LG});
+  add(1,2,'info',{h:'今天的五個字',p:[],lines:L.words});
+  add(1,2,'quiz',mean(L.words[1],1));add(1,2,'quiz',mean(L.words[3],4,1));
+  add(2,0,'say',{x:1,l:L.words[0],tip:'先聽兩遍，再跟著說。看著字母說，不要只看拼音。'});
+  var n=ws.length>8?6:ws.length;add(2,0,'say',{l:[LG,plainV(l,ws.slice(0,n)),n<ws.length?'今天經文的前半句':V0[1].replace(/^〔[^〕]*〕/,'')],tip:'這是聖經的原文。慢慢讀，讀錯也沒關係。'});
+  add(3,3,'orig',{l:LG,ws:ws,zh:V0[1],ref:V0[2]});
+  var q=sp.q.split('|');add(3,4,'quiz',{q:q[0],o:q.slice(1,4),l:LG,w:q[4]});
+  var fw=null;ws.forEach(function(w){var p=ORIG.parse(l,w,lexE(l));if(!fw&&p.n&&sp.w.indexOf(+p.n)>=0&&p.z&&p.n!=='3588')fw=p;});
+  if(fw){var o=[fw.w.replace(/[,.;·]$/,'')];ws.forEach(function(w,i){var p=ORIG.parse(l,ws[(i*3+1)%ws.length],lexE(l)),t=p.w.replace(/[,.;·]$/,'');if(o.length<3&&p.n!==fw.n&&o.indexOf(t)<0)o.push(t);});if(o.length>1)add(3,2,'quiz',{x:1,q:'經文裡，哪一個字有「'+fw.z.split('、')[0]+'」的意思？',l:LG,o:o,w:o[0]+'：'+fw.z+'。'});}
+  COURSE[LG].u.forEach(function(u){if(u[1]===sp.d)add(4,2,'exam',{unit:sp.d,l:LG});});
+  add(4,6,'info',{h:'今天的一步',p:[sp.a],zh:V0});
+  LESSONS.push(L);}
+OSPEC.forEach(buildO);
 LESSONS.sort(function(a,b){return (a.f||0)-(b.f||0)||a.day-b.day;});
 var MAIN,UN,CO,ELEC=LESSONS.filter(function(l){return l.f;});
-function setCourse(c){if(!COURSE[c])c='en-US';S.course=c;CO=COURSE[c];UN=CO.u;MAIN=LESSONS.filter(function(l){return !l.f&&(l.id.charAt(0)==='c'||(l.l||'en-US')===c);});}
+function setCourse(c){if(!COURSE[c])c='en-US';S.course=c;CO=COURSE[c];UN=CO.u;MAIN=LESSONS.filter(function(l){return !l.f&&((l.id.charAt(0)==='c'&&!CO.or)||(l.l||'en-US')===c);});var nb=document.querySelector('nav [data-v=talk]');if(nb)nb.textContent=CO.or?'讀經':'對話';}
 setCourse(S.course);
 
 function today0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();}
@@ -95,7 +125,7 @@ function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.respo
 function body(v,t){return {voice:v,rate:'+0%',sil:140,silc:140,sile:260,text:t};}
 /* 順序：手機裡存過的 → HD 語音 → 標準語音 → 再試一次標準語音 */
 var wait={};
-function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),key=(hd||std)+'|'+text;
+function getAudio(lang,text,vi,ok,bad){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),key=(hd||std)+'|'+text;
   if(mem[key])return ok(mem[key]);if(!cloud)return bad();
   if(wait[key]){wait[key].push([ok,bad]);return;}wait[key]=[[ok,bad]];
   function url(k){return location.origin+'/__ytbt/'+hash(k);}
@@ -109,7 +139,7 @@ function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],std=vs[(vi||0)%vs.len
 /* 上課時先在背後把這一步和後面三步的聲音抓好，按下去就能立刻播 */
 var pre=[],preOn=0;
 function stepLines(s){var a=[];function p(l,v){if(l&&l[1]&&VO[l[0]])a.push([l[0],l[1],v||0]);}
-  (s.lines||[]).forEach(function(l){p(l,l[4]);});if(s.play)p(s.play,s.play[2]);if(s.l&&s.l.push)p(s.l);if(s.read)p([s.l||'en-US',s.read]);
+  (s.lines||[]).forEach(function(l){p(l,l[4]);});if(s.play)p(s.play,s.play[2]);if(s.l&&s.l.push)p(s.l);if(s.read)p([s.l||'en-US',s.read]);if(s.t==='orig')p([s.l,plainV(orOf(s.l),s.ws)]);if(s.t==='abc')s.c.forEach(function(a){p([s.l,a[3]]);});
   if(s.t==='dialog')s.d.forEach(function(d){p([s.l||'en-US',d[1]],d[0]==='你'?0:(s.v||1));});
   return a;}
 function preload(st,i){if(!cloud||(navigator.connection&&navigator.connection.saveData))return;pre=[];st.slice(i,i+4).forEach(function(s){pre=pre.concat(stepLines(s));});if(!preOn)preGo();}
@@ -162,11 +192,13 @@ function vToday(){said=[];var L=nextLesson(),n=dueList().length,p=S.pos[L.id]||0
   h+='<section class="hero"><p class="brand"><img src="icon-192.png" alt=""><b>語言學習通</b>'+(cloud?(/\/sc\//.test(location.pathname)?'<a href="../">繁體</a>':'<a href="sc/">简体</a>'):'')+'</p><p>'+(S.fin[MAIN[MAIN.length-1].id]?'課程已完成，歡迎再練':CO.n+'・第 '+L.day+' 天')+'</p><h1>'+esc(L.title)+'</h1><p class="task">'+esc(L.task)+'</p>'+
    btn('open',p?'從上次的地方繼續':'開始今天的課','big',L.id)+
    '<div class="seg" role="group" aria-label="課程長度">'+btn('len','完整版',S.short?'':'on',0)+btn('len','今天只有 10 分鐘',S.short?'on':'',1)+'</div></section>';
-  h+='<div class="pad"><h2 class="t0">我要學</h2><div class="seg" role="group" aria-label="選擇語言">'+['en-US','ja-JP','ko-KR'].map(function(c){return btn('course',COURSE[c].n,S.course===c?'on':'',c);}).join('')+'</div></div>';
+  h+='<div class="pad"><h2 class="t0">我要學</h2><p class="q">生活會話</p><div class="seg" role="group" aria-label="選擇生活會話的語言">'+['en-US','ja-JP','ko-KR'].map(cb).join('')+'</div><p class="q">聖經原文</p><div class="seg" role="group" aria-label="選擇聖經原文">'+['he-IL','el-GR'].map(cb).join('')+'</div></div>';
+  function cb(c){return btn('course',c==='he-IL'?'希伯來文<small>舊約</small>':c==='el-GR'?'希臘文<small>新約</small>':COURSE[c].n,S.course===c?'on':'',c);}
+  if(CO.or)h+='<div class="pad">'+btn('tab','打開原文讀經','wide','talk')+'</div>';
   if(n)h+='<div class="pad">'+btn('tab','有 '+n+' 句該複習了','wide','review')+'</div>';
   var dn=MAIN.filter(function(l){return S.fin[l.id];}).length;
   function li(l){var d=S.fin[l.id];return '<li>'+btn('open','<em>'+l.day+'</em><span><b>'+esc(l.title)+'</b><small>'+(d?'已完成，可以再練':esc(l.task))+'</small></span>',d?'ok':'',l.id)+'</li>';}
-  h+='<div class="pad"><h2>'+CO.n+'課程</h2><p>已完成 '+dn+' 天，共 '+CO.days+' 天。'+(S.course==='en-US'?'':'前 7 天共通課和其他語言共用。')+'</p><meter class="full" min="0" max="'+CO.days+'" value="'+dn+'" aria-label="完成天數"></meter>'+UN.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
+  h+='<div class="pad"><h2>'+CO.n+'課程</h2><p>已完成 '+dn+' 天，共 '+CO.days+' 天。'+(CO.or?'學完能讀'+CO.bible+'原文。':S.course==='en-US'?'':'前 7 天共通課和其他會話語言共用。')+'</p><meter class="full" min="0" max="'+CO.days+'" value="'+dn+'" aria-label="完成天數"></meter>'+UN.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
    (S.course!=='en-US'?'</div>':'<h2>選修</h2><details class="unit"><summary><b>聖經英文與分享見證</b><small>八課，想學的人再打開。經文為 World English Bible 與和合本。</small></summary><ol class="less">'+ELEC.map(li).join('')+'</ol></details></div>');
   paint(h);}
 
@@ -182,16 +214,18 @@ function nextBtn(t){foot((cur.i?btn('back','上一步','txt'):'')+btn('next',t||
 function mark(){var L=cur.L,s=cur.st[cur.i];S.done[L.id]=S.done[L.id]||{};S.done[L.id][L.steps.indexOf(s)]=1;}
 function next(){mark();cur.i++;step();}
 function finish(){var L=cur.L;S.fin[L.id]=Date.now();S.pos[L.id]=0;save();
-  var words=[];L.steps.forEach(function(s){if(s.t==='say')words.push(s.l);});said=[];
-  paint('<section class="hero end"><p>'+(L.f?'選修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>今天帶走這幾句</h2>'+words.map(lineRow).join('')+'<p class="note">今天找一個機會，對一個人說出其中一句。</p>'+(L.day===COURSE[L.l||'en-US'].days&&!L.f?'<p>你從不敢開口，走到能把事情辦成。現在再錄一次自己的聲音，和第一次比一比。</p>'+btn('tab','錄下學完以後的我','big','me'):'')+btn('home','回到今天',L.day===COURSE[L.l||'en-US'].days&&!L.f?'wide':'big')+'</div>');}
+  var words=[];if(L.or){words=L.words;words.forEach(function(w){if(!S.cards[w[0]+'|'+w[1]])rate(w,false);});}else L.steps.forEach(function(s){if(s.t==='say')words.push(s.l);});said=[];var wk=L.or&&CO.or?wordsKnown():null;
+  paint('<section class="hero end"><p>'+(L.f?'選修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>'+(L.or?'今天帶走這五個字':'今天帶走這幾句')+'</h2>'+words.map(lineRow).join('')+(wk?'<p class="card">你已經學過 '+wk[0]+' 個字。'+CO.bible+'原文每 100 個字，就有大約 '+wk[1]+' 個是你學過的。</p><p class="q">今天的一步</p><p>'+esc(L.apply)+'</p>':'<p class="note">今天找一個機會，對一個人說出其中一句。</p>')+(L.or&&L.day===COURSE[L.l].days?btn('tab','打開原文讀經','big','talk'):L.day===COURSE[L.l||'en-US'].days&&!L.f?'<p>你從不敢開口，走到能把事情辦成。現在再錄一次自己的聲音，和第一次比一比。</p>'+btn('tab','錄下學完以後的我','big','me'):'')+btn('home','回到今天',L.day===COURSE[L.l||'en-US'].days&&!L.f?'wide':'big')+'</div>');}
 var R={
- info:function(s){return '<h1>'+esc(s.h)+'</h1>'+s.p.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+(s.lines||[]).map(lineRow).join('');},
- quiz:function(s){s._o=shuffle(s.o);return '<h1>'+esc(s.q)+'</h1>'+(s.show?'<p class="show" lang="'+(s.l||'zh')+'">'+esc(s.show)+'</p>':'')+(s.sign?'<p class="sign" lang="'+(s.l||'zh')+'">'+esc(s.sign)+'</p>':'')+
+ info:function(s){return '<h1>'+esc(s.h)+'</h1>'+s.p.map(function(p){return '<p>'+mixed(p)+'</p>';}).join('')+(s.tb?'<table class="tb">'+s.tb.map(function(r){var o=/[\u0370-\u05ff\u1f00-\u1fff]/.test(r[0]);return '<tr><th'+(o?' lang="'+s.l+'"':'')+'>'+esc(r[0])+'</th><td>'+mixed(r[1])+'</td></tr>';}).join('')+'</table>':'')+(s.lines||[]).map(lineRow).join('')+(s.zh?'<p class="card">'+esc(s.zh[1])+'<br><small>'+esc(s.zh[2])+'</small></p>':'');},
+ abc:function(s){return '<h1>認識今天的字母</h1><p>按一個字母，聽它的名字。用手指在掌心寫三遍，會記得更牢。</p>'+abcRows(s.l,s.c);},
+ orig:function(s){OCX={v:{l:orOf(s.l),ws:s.ws,ref:s.ref,zh:s.zh}};return '<h1>讀原文：'+esc(s.ref)+'</h1><p>先自己讀一遍。想不起來，就點那個字。</p>'+oVerse('v')+'<div class="row">'+playBtn([s.l,plainV(orOf(s.l),s.ws)],{},'聽整句','big2')+playBtn([s.l,plainV(orOf(s.l),s.ws)],{slow:1},'慢慢聽')+'</div><div id="op-v" aria-live="polite"></div><details class="unit"><summary><b>看和合本</b></summary><p>'+esc(s.zh)+'</p></details>';},
+ quiz:function(s){s._o=shuffle(s.o);return '<h1>'+mixed(s.q)+'</h1>'+(s.big?'<p class="huge" lang="'+s.l+'">'+esc(s.big)+'</p><p class="rom">'+esc(rom([s.l,s.big]))+'</p>':'')+(s.show?'<p class="show" lang="'+(s.l||'zh')+'">'+esc(s.show)+'</p>':'')+(s.sign?'<p class="sign" lang="'+(s.l||'zh')+'">'+esc(s.sign)+'</p>':'')+
    (s.read?'<div class="row">'+playBtn([s.l||'en-US',s.read],{},'唸給我聽')+'</div>':'')+(s.menu?'<div class="menu"><b>Menu</b>'+s.menu.map(function(m){return '<div><span>'+esc(m[0])+'</span><span>$'+m[1]+'</span></div>';}).join('')+'</div>':'')+
    (s.play?'<div class="row">'+playBtn(s.play,{v:s.play[2]||0},'播放','big2')+playBtn(s.play,{v:s.play[2]||0,slow:1},'慢慢聽')+'</div>':'')+
-   '<div class="opts">'+s._o.map(function(o,i){return btn('ans',esc(o),'',i);}).join('')+'</div><p class="fb" id="fb" role="status"></p>';},
+   '<div class="opts">'+s._o.map(function(o,i){return btn('ans',mixed(o),'',i);}).join('')+'</div><p class="fb" id="fb" role="status"></p>';},
  letters:function(s){return '<h1>認識今天的字母</h1><p>按一個字，聽它的聲音，再跟著唸。寫在紙上或手掌上，會記得更牢。</p><div class="kana">'+s.c.map(function(c){said.push([s.l,c,{}]);return btn('play','<b lang="'+s.l+'">'+esc(c)+'</b><small>'+esc(romOf(c))+'</small>','',said.length-1);}).join('')+'</div>';},
- say:function(s){var l=s.l;return '<h1>跟著說</h1><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'聽示範','big2')+playBtn(l,{slow:1},'慢慢聽')+'</div><p class="tip">'+esc(s.tip)+'</p><div id="rc" class="rc"></div><div id="hk">'+(srBad?'':btn('hark',IC.mic+'<span>讓手機聽聽看</span>','wide'))+'</div>';},
+ say:function(s){var l=s.l;return '<h1>跟著說</h1><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'聽示範','big2')+playBtn(l,{slow:1},'慢慢聽')+'</div><p class="tip">'+esc(s.tip)+'</p><div id="rc" class="rc"></div><div id="hk">'+(srBad||orOf(l[0])?'':btn('hark',IC.mic+'<span>讓手機聽聽看</span>','wide'))+'</div>';},
  recall:function(s){return '<h1>用'+LANG[s.l[0]]+'怎麼說？</h1><p class="huge">'+esc(s.l[2])+'</p><p>先開口說出來，再翻開核對。想不起來也沒關係。</p><div id="rv"></div>';},
  order:function(s){s._o=shuffle(s.a);if(s._o.join()===s.a.join())s._o.reverse();s._p=[];return '<h1>'+esc(s.q)+'</h1><p>依順序點積木。</p><div class="slots" id="sl"></div><div class="opts two" id="tk"></div><p class="fb" id="fb" role="status"></p>';},
  dialog:function(s){return '<h1>'+esc(s.h)+'</h1><p>第一遍先聽，不看字。聽完再打開中文，最後看原文。</p><div class="row">'+btn('dplay',IC.play+'<span>播放整段</span>','big2')+'</div><div class="seg">'+btn('dl','不看字','on',0)+btn('dl','看中文','',1)+btn('dl','看原文','',2)+'</div><div id="dg"></div>';},
@@ -200,12 +234,14 @@ var R={
  plan:function(s){return '<h1>'+esc(s.h)+'</h1><p>'+esc(s.p)+'</p><label>我想學的語言<input id="pl" data-p="lang" value="'+esc(S.plan.lang)+'"></label>'+KEYS.map(function(k,i){return '<label>'+k.n+'：'+k.q+'<input id="p'+i+'" data-p="'+i+'" value="'+esc(S.plan[i])+'"></label>';}).join('');},
  talk:function(s){return talkHtml(s.id);},
  ai:function(s){return aiHtml(s.s);},
- exam:function(){return '<h1>聽辨驗收</h1><p>聽一句話，選出意思。十題答對八題就過關。</p><div id="ex1">'+btn('exre','開始','big')+'</div>';}
+ exam:function(s){return '<h1>'+(orOf(s.l)?'認字驗收':'聽辨驗收')+'</h1><p>'+(orOf(s.l)?'看字、聽音，選出意思。':'聽一句話，選出意思。')+'十題答對八題就過關。</p><div id="ex1">'+btn('exre','開始','big')+'</div>';}
 };
 var A={
  info:function(){nextBtn();},
  quiz:function(s){foot('');if(s.play)setTimeout(function(){if(cur&&cur.st[cur.i]===s)speak(s.play[0],s.play[1],{v:s.play[2]||0});},350);},
  letters:function(){nextBtn();},
+ abc:function(){nextBtn();},
+ orig:function(){nextBtn();},
  say:function(s){recUi();foot(btn('sayok','還要再練','',0)+btn('sayok','我會說了','big',1));},
  recall:function(){foot(btn('flip','翻開答案','big'));},
  order:function(s){foot('');drawOrder(s);},
@@ -217,6 +253,41 @@ var A={
  ai:function(){foot('');},
  exam:function(){foot('');}
 };
+/* 中文裡夾原文：各自包起來，方向和字型才會對 */
+function mixed(t){return esc(t).replace(/[\u0590-\u05ff]+(?:\s+[\u0590-\u05ff]+)*/g,'<bdi lang="he-IL">$&</bdi>').replace(/[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff’]*(?:\s+[\u0370-\u03ff\u1f00-\u1fff’]+)*/g,'<bdi lang="el-GR">$&</bdi>');}
+function abcRows(l,A){return '<div class="abc">'+A.map(function(a){said.push([l,a[3],{}]);return btn('play','<b lang="'+l+'">'+esc(a[0])+'</b><span><strong>'+a[1]+'</strong><small>'+mixed(a[2])+'</small></span>'+IC.play,'',said.length-1);}).join('')+'</div>';}
+/* 一節原文：每個字都能點 */
+var OCX={},ocur=null;
+function oVerse(k){var c=OCX[k],LG=OL[c.l];return '<p class="ov'+(S.ri?' il':'')+'" lang="'+LG+'">'+c.ws.map(function(w,i){var p=S.ri?ORIG.parse(c.l,w,lexE(c.l)):null,t=w.split('|')[0].replace(/\//g,'');return '<button data-a="ow" data-v="'+k+':'+i+'">'+esc(t)+(p?'<small lang="zh">'+esc(p.g||'')+'</small>':'')+'</button>';}).join(' ')+'</p>';}
+function oCard(k,i){var c=OCX[k],LG=OL[c.l],w=c.ws[i],p=ORIG.parse(c.l,w,lexE(c.l)),t=p.w.replace(/[,.;·]+$/,''),e=p.e,h='';ocur={k:k,i:i,p:p,t:t};
+  h='<div class="card oc"><p class="huge" lang="'+LG+'">'+esc(t)+'</p><p class="rom">'+esc(ORIG.rom(c.l,t))+'</p><p class="om">'+esc(p.z||'（這個字還沒有中文字義）')+'</p>';
+  if(p.parts.length>1)h+='<table class="tb">'+p.parts.map(function(x){return '<tr><th lang="'+LG+'">'+esc(x[0])+'</th><td>'+esc(x[1]||'見下面')+'<br><small>'+x[2]+'</small></td></tr>';}).join('')+'</table>';
+  if(p.m)h+='<p>'+esc(p.m)+'。</p>';
+  if(e&&e[0])h+='<p>原形：<bdi lang="'+LG+'">'+esc(e[0])+'</bdi>　'+esc(ORIG.rom(c.l,e[0]))+(e[3]?'<br><small>'+(c.l==='he'?'希伯來聖經':'希臘文新約')+'出現約 '+e[3]+' 次</small>':'')+'</p>';
+  if(e&&e[2]&&!p.z)h+='<p><small>英文字典（Strong）：'+esc(e[2])+'</small></p>';
+  return h+'<div class="row">'+playBtn([LG,t],{},'聽','big2')+(p.z?btn('owadd','收進複習'):'')+(cloud?btn('owai','請 AI 解釋'):'')+'</div><div id="oai" aria-live="polite"></div></div>';}
+function oAsk(){var o=ocur,c=OCX[o.k],el=$('oai'),zh=SC?'Simplified':'Traditional';el.innerHTML='<p class="note" role="status">正在想…</p>';
+  aiCall('You help a Chinese-speaking Christian beginner read the Bible in the original language. Reply in '+zh+' Chinese, plain text, at most 110 Chinese characters, no markdown. Explain the word\'s meaning in THIS verse first, then one helpful note. Use only what the given parsing and verse support. Never invent verses, quotations or etymology; if unsure, say 我不確定. Where Christians hold different views, say so briefly.',
+   [{role:'user',content:'經文：'+c.ref+'「'+c.zh+'」\n原文：'+plainV(c.l,c.ws)+'\n我要問的字：'+o.t+'\n原形：'+(o.p.e&&o.p.e[0]||'')+'；字義：'+(o.p.z||'')+'；字典：'+(o.p.e&&o.p.e[2]||'')+'；詞形：'+o.p.m}],
+   function(t){if(ocur===o&&$('oai'))$('oai').innerHTML='<p>'+mixed(t).replace(/\n+/g,'<br>')+'</p><p class="note">這是 AI 的解釋，可能有錯。請以經文為準，並請教牧者。</p>';},function(m){if($('oai'))$('oai').innerHTML='<p class="fb bad">'+esc(m)+'</p>';});}
+/* ---------- 原文讀經 ---------- */
+var OB=location.pathname.replace(/[^\/]*$/,'').replace(/sc\/$/,'')+'orig/', BKC={};
+function getJ(f,ok,bad){if(BKC[f])return ok(BKC[f]);var u=OB+f+'.json?v=1';function use(r){if(!r.ok)throw 0;return r.json().then(function(j){BKC[f]=j;ok(j);});}
+  if(!window.fetch)return bad();if(!window.caches)return fetch(u).then(use)['catch'](bad);
+  caches.open('ytbt-orig').then(function(c){return c.match(u).then(function(r){return r||fetch(u).then(function(n){if(n.ok)c.put(u,n.clone())['catch'](function(){});return n;});});}).then(use)['catch'](bad);}
+var RSTART={he:[['Gen',1],['Ps',23],['Ps',1],['Ps',121],['Jonah',1],['Ruth',1]],el:[['John',1],['1John',1],['Matt',5],['Matt',6],['Phil',2],['Mark',1]]};
+function books(l){return OBOOK.filter(function(b,i){return (i<39)===(l==='he');});}
+function bookOf(id){return OBOOK.filter(function(b){return b[0]===id;})[0];}
+function vRead(){said=[];var l=CO.or,p=(S.rd=S.rd||{})[l]||RSTART[l][0],b=bookOf(p[0]);
+  paint('<div class="pad"><h1>'+CO.bible+'原文讀經</h1><p>點任何一個字，就看得到意思和文法。</p><div class="row pick"><label>書卷<select id="rb" data-r="b">'+books(l).map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>章<select id="rc2" data-r="c">'+Array.apply(null,Array(b[2])).map(function(_,i){return '<option'+(i+1===p[1]?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></label></div>'+
+   '<div class="seg" role="group" aria-label="顯示方式">'+btn('ri','每個字附中文',S.ri?'on':'',1)+btn('ri','只看原文',S.ri?'':'on',0)+'</div>'+
+   '<details class="unit"><summary><b>適合初學者的篇章</b></summary><div class="opts two">'+RSTART[l].map(function(x){return btn('rgo2',bookOf(x[0])[1]+' '+x[1],'',x.join(':'));}).join('')+'</div></details><div id="rch"><p class="note" role="status">經文載入中…</p></div></div>');
+  var tk0=p.join();getJ('lex-'+l,function(j){LEX[l]=j;getJ(p[0],function(J){if(tab==='talk'&&CO.or===l&&(S.rd[l]||RSTART[l][0]).join()===tk0)drawCh(l,p,b,J[p[1]-1]);},rBad);},rBad);}
+function rBad(){if($('rch'))$('rch').innerHTML='<p class="fb bad">經文沒有載入。請檢查網路後再試一次。</p>'+btn('tab','再試一次','wide','talk');}
+function drawCh(l,p,b,C){OCX={};said=[];var LG=OL[l];$('rch').innerHTML='<h2>'+esc(b[1])+' 第 '+p[1]+' 章</h2>'+C.map(function(v){var k='r'+v[0],zh=SC?v[2]:v[1],ws=v[3]?v[3].split(l==='he'?'~':' '):[];OCX[k]={l:l,ws:ws,ref:b[1]+' '+p[1]+':'+v[0],zh:zh};
+    return '<section class="vs"><div class="vh"><b>'+v[0]+'</b>'+(ws.length?playBtn([LG,plainV(l,ws)],{},''):'')+'</div>'+(ws.length?oVerse(k):'<p class="note">這裡用的原文版本沒有單獨這一節。可能是古抄本沒有，或分節不同。</p>')+'<div id="op-'+k+'" aria-live="polite"></div><p class="vz">'+(zh?esc(zh):'（和合本把這一節併在前後節）')+'</p></section>';}).join('')+
+   '<div class="row">'+(p[1]>1?btn('rgo2','上一章','',p[0]+':'+(p[1]-1)):'')+(p[1]<b[2]?btn('rgo2','下一章','big2',p[0]+':'+(p[1]+1)):'')+'</div><p class="note">'+(l==='he'?'希伯來文：Westminster Leningrad Codex。詞形分析：Open Scriptures Hebrew Bible（CC BY 4.0）。':'希臘文：Nestle 1904。詞形分析：U. Sandborg-Petersen、M. Robinson（CC0）。')+'字典編號：Strong。中文：和合本。</p>';}
+function wordsKnown(){var l=CO.or,n=0,c=0;OSPEC.forEach(function(x){if(x.l===l&&S.fin[CO.p+x.d])x.w.forEach(function(w){n++;c+=OW[l][w][2];});});return [n,Math.round(c/OTOT[l]*100)];}
 function recUi(st){var h;if(recUi.no)h='<div class="card"><p>'+micWhy(recUi.no)+'</p><p>現在可以先跟著示範大聲說三遍。</p>'+btn('rec','再試一次錄音')+'</div>';
   else if(st===1)h=btn('recstop',IC.mic+'<span>說完了，按這裡停止</span>','rec on');
   else h=btn('rec',IC.mic+'<span>'+(myUrl?'再錄一次':'錄下我的聲音')+'</span>','rec')+(myUrl?'<p class="note">聽聽自己的聲音：</p><audio controls playsinline preload="metadata" src="'+myUrl+'"></audio>':'');
@@ -274,11 +345,11 @@ function mic(){listen(hear,'[data-a=tmic]',function(m){ctl(m?'<p class="fb bad">
 
 /* ---------- 單元聽辨：10 題，8 題過關 ---------- */
 var ex=null;
-function examInit(s){var lg=s.l||'en-US',us=COURSE[lg].u,u=us.filter(function(x){return s.unit>=x[0]&&s.unit<=x[1];})[0],pool=[];SPECS.forEach(function(x){if((x.l||'en-US')===lg&&!x.o.f&&x.d>=(u===us[us.length-1]?8:u[0])&&x.d<=u[1])x.ph.forEach(function(p){pool.push(en(p,lg));});});
+function examInit(s){var lg=s.l||'en-US',us=COURSE[lg].u,u=us.filter(function(x){return s.unit>=x[0]&&s.unit<=x[1];})[0],pool=[],ol=COURSE[lg].or;if(ol)OSPEC.forEach(function(x){if(x.l===ol&&x.d>=(u===us[us.length-1]?1:u[0])&&x.d<=u[1])x.w.forEach(function(n){pool.push(oWord(ol,n));});});SPECS.forEach(function(x){if((x.l||'en-US')===lg&&!x.o.f&&x.d>=(u===us[us.length-1]?8:u[0])&&x.d<=u[1])x.ph.forEach(function(p){pool.push(en(p,lg));});});
   ex={pool:pool,q:shuffle(pool).slice(0,10),i:0,ok:0};examShow();}
 function examShow(){var h;if(ex.i>=ex.q.length){var pass=ex.ok>=8;h='<div class="card" role="status"><h2>答對 '+ex.ok+' 題，共 10 題</h2><p>'+(pass?'過關！你的耳朵進步很多。':'8 題過關。再聽一次就會更熟，也可以先往下走。')+'</p></div>'+(pass?'':btn('exre','再考一次','wide'));$('ex1').innerHTML=h;nextBtn();return;}
   var c=ex.q[ex.i],o=[c];shuffle(ex.pool).forEach(function(p){if(o.length<3&&p[2]!==c[2])o.push(p);});ex.o=shuffle(o);ex.done=0;said=[];
-  $('ex1').innerHTML='<p class="note">第 '+(ex.i+1)+' 題，共 10 題</p><div class="row">'+playBtn(c,{v:ex.i%4},'播放','big2')+playBtn(c,{v:ex.i%4,slow:1},'慢慢聽')+'</div><div class="opts">'+ex.o.map(function(x,i){return btn('exans',esc(x[2]),'',i);}).join('')+'</div><p class="fb" id="fb" role="status"></p>';speak(c[0],c[1],{v:ex.i%4});}
+  $('ex1').innerHTML='<p class="note">第 '+(ex.i+1)+' 題，共 10 題</p>'+(orOf(c[0])?'<p class="huge" lang="'+c[0]+'">'+esc(c[1])+'</p>':'')+'<div class="row">'+playBtn(c,{v:ex.i%4},'播放','big2')+playBtn(c,{v:ex.i%4,slow:1},'慢慢聽')+'</div><div class="opts">'+ex.o.map(function(x,i){return btn('exans',esc(x[2]),'',i);}).join('')+'</div><p class="fb" id="fb" role="status"></p>';speak(c[0],c[1],{v:ex.i%4});}
 
 /* ---------- AI 自由對話（沿用小智 Worker；只在 github.io 上啟用） ---------- */
 var CHAT='https://xiaozhi-proxy.spch321.workers.dev', AIMAX=80, ai=null;
@@ -314,17 +385,17 @@ function listen(ok,sel,fail,lang){if(sr){try{sr.stop();}catch(e){}return;}hush()
   try{sr.start();var b=V.querySelector(sel);b.className='rec on';b.lastChild.textContent='我在聽，說完會自動停';}catch(e3){sr=null;srBad=true;fail('');}}
 
 /* ---------- 其他分頁 ---------- */
-function vTalk(){function it(i){var d=TALKS[i];return btn('talk','<b>'+esc(d.title)+'</b><small>'+esc(d.goal)+'</small>','',i);}
+function vTalk(){if(CO.or)return vRead();function it(i){var d=TALKS[i];return btn('talk','<b>'+esc(d.title)+'</b><small>'+esc(d.goal)+'</small>','',i);}
   function grp(t,ids){return '<details class="unit"><summary><b>'+esc(t)+'</b><small>'+ids.length+' 個任務</small></summary><div class="opts">'+ids.map(it).join('')+'</div></details>';}
   function ids(a){return a.filter(function(l){return TALKS[l.id];}).map(function(l){return l.id;});}
   paint('<div class="pad"><h1>'+CO.n+'對話</h1><p>每次對話都有一個任務。把事情辦成就過關，文法小錯不擋關。</p>'+btn('airand',IC.mic+'<span>和 AI 自由練</span>','big')+'<p class="note">'+(cloud?'今天還可以用 AI '+aiLeft()+' 次。':'AI 對話要在正式網址上才能使用；下面的任務對話現在就能練。')+'</p>'+
    '<div class="opts">'+(S.course==='en-US'?['rescue','coffee1','coffee2'].map(it).join(''):'')+'</div>'+UN.slice(1).map(function(u){return grp(u[2],ids(MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];})));}).join('')+(S.course==='en-US'?grp('選修：信仰對話',ids(ELEC)):'')+'</div>');}
-function vReview(){if(rv&&rv.i<rv.a.length){said=[];var c=rv.a[rv.i],l=c.l;return paint('<div class="pad"><p class="note">'+(rv.i+1)+'／'+rv.a.length+'</p><h1>用'+LANG[l[0]]+'怎麼說？</h1><p class="huge">'+esc(l[2])+'</p>'+(rv.o?reveal(l)+'<div class="row">'+btn('rrate','還要再練','',0)+btn('rrate','想起來了','big2',1)+'</div>':btn('rflip','翻開答案','big'))+'</div>');}
+function vReview(){if(rv&&rv.i<rv.a.length){said=[];var c=rv.a[rv.i],l=c.l;var ol=orOf(l[0]);return paint('<div class="pad"><p class="note">'+(rv.i+1)+'／'+rv.a.length+'</p>'+(ol?'<h1>這是什麼意思？</h1><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>':'<h1>用'+LANG[l[0]]+'怎麼說？</h1><p class="huge">'+esc(l[2])+'</p>')+(rv.o?(ol?'<p class="om">'+esc(l[2])+'</p>':'')+reveal(l)+'<div class="row">'+btn('rrate','還要再練','',0)+btn('rrate','想起來了','big2',1)+'</div>':btn('rflip','翻開答案','big'))+'</div>');}
   var n=dueList().length,all=dueList(1).length,k=0,x;for(x in S.cards)k++;
   paint('<div class="pad"><h1>複習</h1>'+(rv?'<p class="fb good">這一輪完成了。</p>':'')+(n?'<p>今天有 '+n+' 句該複習，大約 '+Math.max(1,Math.ceil(n/3))+' 分鐘。</p>'+btn('rgo','開始複習','big',0):all?'<p>今天沒有到期的句子。想多練，可以提前複習。</p>'+btn('rgo','提前複習','big',1):'<p>上完第一課，學過的句子會自動排到這裡，在快忘記的時候提醒你。</p>'+btn('home','去上課','big'))+(k?'<p class="note">已收進 '+k+' 句。</p>':'')+'</div>');rv=null;}
 function keyPct(k){var a=0,d=0;MAIN.forEach(function(L){L.steps.forEach(function(s,i){if(s.k===k){a++;if(S.done[L.id]&&S.done[L.id][i])d++;}});});return Math.round(d/a*100);}
-function vMap(){said=[];paint('<div class="pad"><h1>語言地圖</h1><p>每種語言都要回答這七個問題，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已練習">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韓文</dt><dd>'+k.ko+'</dd></dl></details>';}).join('')+'<h2>'+CO.n+'十二個句型</h2><p>換掉一個詞，就多一句話。</p>'+CO.pat.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow([S.course,p[1],p[2]]);}).join('')+'</div>');}
-function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.n+'救急卡：'+CO.sos.length+' 句','wide sos')+
+function vMap(){said=[];paint('<div class="pad"><h1>語言地圖</h1><p>每種語言都要回答這七個問題，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已練習">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韓文</dt><dd>'+k.ko+'</dd><dt>希伯來文</dt><dd>'+mixed(k.he)+'</dd><dt>希臘文</dt><dd>'+mixed(k.el)+'</dd></dl></details>';}).join('')+(CO.or?'<h2>你認得多少</h2><p>已學 '+wordsKnown()[0]+' 個字。'+CO.bible+'原文每 100 個字，就有大約 '+wordsKnown()[1]+' 個是你學過的。</p>'+btn('sos',CO.n+'字母表','wide'):'<h2>'+CO.n+'十二個句型</h2><p>換掉一個詞，就多一句話。</p>')+CO.pat.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow([S.course,p[1],p[2]]);}).join('')+'</div>');}
+function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.or?CO.n+'字母表':CO.n+'救急卡：'+CO.sos.length+' 句',CO.or?'wide':'wide sos')+
  '<h2>字的大小</h2><div class="seg">'+[[18,'標準'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
  '<h2>聽見自己的進步</h2><p>現在錄一次，學完課程再錄一次。請用你正在學的語言說：你是誰、你喜歡什麼、你今天做了什麼。不會說也沒關係，說多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
  '<h2>測試這支手機</h2><p>檢查錄音、語音辨識和朗讀能不能用。</p>'+btn('test','開始測試','wide')+'<div id="ts" role="status"></div>'+
@@ -333,7 +404,7 @@ function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.n+'
 var baRec=null;
 function drawBA(){db(function(d){var h=function(m){if(!$('ba'))return;$('ba').innerHTML=[['a','現在的我'],['b','學完以後的我']].map(function(x){return '<div class="line"><div><b>'+x[1]+'</b><span>'+(baRec===x[0]?'錄音中…':m[x[0]]?'已錄好':'還沒錄')+'</span></div>'+(m[x[0]]&&!baRec?btn('baplay','聽','',x[0]):'')+(baRec===x[0]?btn('bastop','停止','rec on',x[0]):baRec?'':btn('barec',m[x[0]]?'重錄':'錄音','',x[0]))+'</div>';}).join('');};
   if(!d)return h({});var m={},t=d.transaction('rec').objectStore('rec'),q=t.get('a'),r=t.get('b');r.onsuccess=function(){m.a=q.result;m.b=r.result;drawBA.m=m;h(m);};});}
-function vSos(){said=[];paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>救急卡</h1><p>點喇叭，手機替你說。也可以直接把字給對方看。</p>'+CO.sos.map(function(s){return lineRow([S.course,s[0],s[1]]);}).join('')+'</div>');}
+function vSos(){said=[];if(CO.or)return paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>'+CO.n+'字母表</h1><p>按一個字母，聽它的名字。</p>'+abcRows(S.course,CO.abc.map(function(x){return x.split('|');}))+'</div>');paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>救急卡</h1><p>點喇叭，手機替你說。也可以直接把字給對方看。</p>'+CO.sos.map(function(s){return lineRow([S.course,s[0],s[1]]);}).join('')+'</div>');}
 function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>'+r+'</b></li>');if($('ts'))T.innerHTML='<ul>'+out.join('')+'</ul>'+(out.length>8?'<p class="note">把這個畫面截圖傳給開發者，就能判斷要不要調整錄音方式。</p>':'');}
   var ua=navigator.userAgent;put('手機',/iPhone|iPad/.test(ua)?'iPhone／iPad':/Android/.test(ua)?'Android':'電腦');
   put('從主畫面開啟',(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))?'是':'否');
@@ -341,7 +412,7 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
   function micT(){if(!canRec())return put('錄音','不能使用。'+micWhy('no'));
     recStart(function(){put('麥克風','可以，錄音 2 秒中，請說話');setTimeout(function(){recStop(function(b){put('錄音檔',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB');setTimeout(function(){playUrl(URL.createObjectURL(b),1,function(){put('播放錄音','完成。有聽到自己的聲音嗎？');},function(e){put('播放錄音','失敗：'+e);});},400);});},2000);},function(e){put('麥克風','不能使用（'+e+'）。'+micWhy(e));});}
   if(!cloud){put('雲端真人語音','這個畫面沒有。請打開 '+WEB);return micT();}
-  var q=[['en-US','Hello! Your speaker is working.'],['ja-JP','はじめまして。よろしくお願いします。'],['ko-KR','안녕하세요. 만나서 반갑습니다.']],n=0;
+  var q=[['en-US','Hello! Your speaker is working.'],['ja-JP','はじめまして。よろしくお願いします。'],['ko-KR','안녕하세요. 만나서 반갑습니다.'],['he-IL','שָׁלוֹם'],['el-GR','Εἰρήνη ὑμῖν']],n=0;
   (function one(){var x=q[n++];if(!x)return micT();var t0=Date.now(),nm='真人語音・'+LANG[x[0]],v=hdVoice(x[0],x[1],0);
     function play(b,k){put(nm,k+'，'+Math.round(b.size/1024)+' KB，'+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放'+LANG[x[0]],'完成，有聽到嗎？');one();},function(e){put('播放'+LANG[x[0]],'失敗：'+e);one();});}
     function std(){post(body(VO[x[0]][0],x[1]),function(b){play(b,'標準');},function(){put(nm,'失敗（'+lastErr+'）');one();});}
@@ -358,6 +429,11 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'open':openLesson(v);break;
  case 'next':next();break;
  case 'back':cur.i--;step();break;
+ case 'ow':var kv=v.split(':'),pn=$('op-'+kv[0]),was=el.className==='on';Array.prototype.forEach.call(V.querySelectorAll('.ov .on'),function(b){b.className='';});Array.prototype.forEach.call(V.querySelectorAll('[id^=op-]'),function(b){b.innerHTML='';});if(was){ocur=null;break;}el.className='on';pn.innerHTML=oCard(kv[0],+kv[1]);speak(OL[OCX[kv[0]].l],ocur.t,{});if(pn.scrollIntoView)pn.scrollIntoView({block:'nearest',behavior:'smooth'});break;
+ case 'owadd':var oz=[OL[OCX[ocur.k].l],ocur.t,ocur.p.z];if(!S.cards[oz[0]+'|'+oz[1]])rate(oz,false);toast('已收進複習，明天會出現');break;
+ case 'owai':oAsk();break;
+ case 'ri':S.ri=+v;save();vRead();break;
+ case 'rgo2':var rp=v.split(':');S.rd[CO.or]=[rp[0],+rp[1]];save();tab='talk';vRead();break;
  case 'play':speak(said[v][0],said[v][1],said[v][2]);break;
  case 'ans':var ok=s._o[v]===s.o[0],f=$('fb');el.className=ok?'good':'bad';f.className='fb '+(ok?'good':'bad');f.textContent=ok?'答對了。'+s.w+(s.rr?'　讀音：'+s.rr:''):'不是這個，再試一次。';if(!ok)el.disabled=true;else{Array.prototype.forEach.call(V.querySelectorAll('[data-a=ans]'),function(b){b.disabled=true;});nextBtn();}break;
  case 'flip':$('rv').innerHTML=reveal(s.l);speak(s.l[0],s.l[1]);foot(btn('rate','還要再練','',0)+btn('rate','想起來了','big',1));break;
@@ -394,7 +470,7 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'airand':if(!cloud){toast('AI 對話要在正式網址上才能使用');break;}var dn=MAIN.filter(function(l){return S.fin[l.id]&&l.steps.some(function(q){return q.t==='ai';});});if(!dn.length)dn=[lessonBy(S.course==='ja-JP'?'j12':S.course==='ko-KR'?'k12':'e14')];var pl=shuffle(dn)[0].steps.filter(function(q){return q.t==='ai';})[0];document.body.className='in';paint('<header class="bar">'+btn('tab','離開','txt','talk')+'</header><article class="step">'+aiHtml(pl.s)+'</article><footer id="ft" class="foot"></footer>');break;
  case 'bk':var bc=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bx').innerHTML='<label>進度碼<input id="bi" readonly value="'+bc+'"></label>';$('bi').select();try{navigator.clipboard.writeText(bc).then(function(){toast('已複製進度碼');},function(){toast('請長按進度碼複製');});}catch(e){toast('請長按進度碼複製');}break;
  case 'rs':$('bx').innerHTML='<label>把進度碼貼在這裡<input id="bi"></label><p class="note">這支手機現在的進度會被取代。</p>'+btn('rs2','用這個進度','wide');break;
- case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;setCourse(S.course);save();font();go('today');toast('進度已還原');}catch(e){toast('進度碼不完整，請重新複製');}break;
+ case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{},rd:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;setCourse(S.course);save();font();go('today');toast('進度已還原');}catch(e){toast('進度碼不完整，請重新複製');}break;
  case 'rgo':rv={a:dueList(+v),i:0,o:0};vReview();break;
  case 'rflip':rv.o=1;vReview();speak(rv.a[rv.i].l[0],rv.a[rv.i].l[1]);break;
  case 'rrate':rate(rv.a[rv.i].l,+v);rv.i++;rv.o=0;vReview();break;
@@ -405,11 +481,12 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'bastop':recStop(function(b){baRec=null;db(function(d){if(!d)return toast('這裡不能儲存錄音');var x=d.transaction('rec','readwrite');x.objectStore('rec').put(b,v);x.oncomplete=drawBA;});});break;
  case 'baplay':hush();$('bamsg').innerHTML='<audio controls playsinline src="'+URL.createObjectURL(drawBA.m[v])+'"></audio>';var ba=$('bamsg').firstChild,bp=ba.play();if(bp&&bp['catch'])bp['catch'](function(){});break;
  case 'wipe':$('wp').innerHTML='<p><b>進度、複習和錄音都會刪除，無法復原。</b></p><div class="row">'+btn('tab','取消','big2','me')+btn('wipe2','確定刪除')+'</div>';break;
- case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};setCourse('en-US');font();go('today');toast('資料已刪除');break;
+ case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{},rd:{}};setCourse('en-US');font();go('today');toast('資料已刪除');break;
 }}
 function font(){document.documentElement.style.fontSize=S.fs+'px';}
 document.addEventListener('click',function(e){var b=e.target;while(b&&b!==document&&!(b.getAttribute&&b.getAttribute('data-a')))b=b.parentNode;if(!b||b===document)return;unlock();on(b.getAttribute('data-a'),b.getAttribute('data-v'),b);});
 document.addEventListener('input',function(e){var p=e.target.getAttribute('data-p');if(p!=null){S.plan[p]=e.target.value;save();}});
+document.addEventListener('change',function(e){var k=e.target.getAttribute('data-r');if(!k)return;var p=S.rd[CO.or]||RSTART[CO.or][0];S.rd[CO.or]=k==='b'?[e.target.value,1]:[p[0],+e.target.value];save();vRead();});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='ti'){if(ai)aiSay(e.target.value);else hear(e.target.value);}});
 if(window.speechSynthesis)speechSynthesis.getVoices();
 window.YTBT={state:function(){return S;},exam:function(){return ex;},slot:function(){return tk&&slot();}};

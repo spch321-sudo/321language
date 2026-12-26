@@ -24,7 +24,7 @@ def conv(s, foreign=False):
         s = s.replace(x, y)            # 修正自動換詞不自然的地方
     while '\ue000' in s: s = re.sub('\ue000(\\d+)\ue001', lambda m: keep[int(m.group(1))], s)
     return s
-for f in ['index.html', 'app.js', 'pack-common.js', 'pack-en-us.js', 'pack-en-60.js', 'pack-ja.js', 'pack-ko.js', 'manual.html', 'manifest.webmanifest', 'sw.js']:
+for f in ['index.html', 'app.js', 'pack-common.js', 'pack-en-us.js', 'pack-en-60.js', 'pack-ja.js', 'pack-ko.js', 'orig.js', 'pack-he.js', 'pack-el.js', 'pack-orig.js', 'manual.html', 'manifest.webmanifest', 'sw.js']:
     s = conv((R / f).read_text(encoding='utf-8'), f in ('pack-ja.js', 'pack-ko.js'))
     s = s.replace('zh-Hant-TW', 'zh-Hans').replace('Traditional Chinese used in Taiwan', 'Simplified Chinese').replace('Traditional Chinese', 'Simplified Chinese')
     s = s.replace("P='llt-tc-'", "P='llt-sc-'").replace('github.io/321language/', 'github.io/321language/sc/')

@@ -1,11 +1,11 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='1.2.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='2.0.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
 var $=function(i){return document.getElementById(i);}, V=$('v');
-var S={fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}}, tab='today', cur=null, rv=null, tk=null;
+var S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}}, tab='today', cur=null, rv=null, tk=null;
 try{var o=JSON.parse(localStorage.getItem('ytbt1')||'{}');for(var kk in o)S[kk]=o[kk];S.fs=+S.fs||20;}catch(e){}
 function save(){try{localStorage.setItem('ytbt1',JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/’/g,"'").replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
@@ -14,38 +14,54 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function toast(m){var t=$('toast');t.textContent=m;t.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='';},3200);}
 
 /* ---------- 把语言包的精简数据组成每课的五步 ---------- */
+var COURSE={
+ 'en-US':{p:'e',n:'美式英文',days:60,u:UNITS,pat:PATTERNS,sos:SOS,sorry:['Sorry, what was that?','抱歉，你说什么？'],resc:/\b(say|tell|explain).*\bagain|^(sorry,? )?again|repeat|pardon|speak slow|slower|slowly|what was that|don't understand/,ai:'American English',style:''},
+ 'ja-JP':{p:'j',n:'日文',days:37,u:UNITS_JA,pat:PATTERNS_JA,sos:SOS_JA,sorry:['すみません、もう一度お願いします。','不好意思，请再说一次。'],resc:/もう一度|もう1度|もういちど|ゆっくり(?!休|やす)|わかりません|分かりません/,ai:'Japanese',style:' Use polite です/ます style and mostly hiragana with common kanji.'},
+ 'ko-KR':{p:'k',n:'韩文',days:37,u:UNITS_KO,pat:PATTERNS_KO,sos:SOS_KO,sorry:['죄송한데, 다시 한번 말해 주세요.','不好意思，请再说一次。'],resc:/다시|천천히|모르겠|못알아/,ai:'Korean',style:' Use polite 해요 style.'}};
+function rom(l){return l[3]||RO[l[1]]||'';}
+function romOf(t){return RO[t]||'';}
+function clean(x){return x.replace(/\*([^*\/]+)[^*]*\*/g,'$1');}
 function two(x){var i=x.lastIndexOf('|');return [x.slice(0,i),x.slice(i+1)];}
-function en(p){var a=two(p);return ['en-US',a[0],a[1]];}
-function buildTalk(id,sp){var sl=[],ask=null,m,allC=[];sp.dl.forEach(function(x){if(x.charAt(0)==='<')allC.push(two(x.slice(1))[0].replace(/\*([^*\/]+)[^*]*\*/g,'$1'));});
+function en(p,l){var a=two(p);return [l||'en-US',a[0],a[1]];}
+/* 比对前的整理：英文留空格；日韩文去掉空格与标点 */
+function norm(t,l){t=String(t).toLowerCase().replace(/[’‘]/g,"'").replace(/\bokay\b/g,'ok');return l==='en-US'?t.trim():t.replace(/[\s、。，．！？!?,.・「」~～]/g,'');}
+function buildTalk(id,sp){var L=sp.l||'en-US',sl=[],ask=null,allC=[];sp.dl.forEach(function(x){if(x.charAt(0)==='<')allC.push(clean(two(x.slice(1))[0]));});
   sp.dl.forEach(function(x){var p=two(x.slice(1));if(x.charAt(0)==='>'){ask=p;return;}
     var ks=[],full=p[0].replace(/\*([^*]+)\*/g,function(_,k){k=k.split('/');ks=ks.concat(k);return k[0];});
-    var low=ks.map(function(k){return k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');});
-    var o=allC.filter(function(c){return c!==full;}),i=sl.length;
-    sl.push({id:'s'+i,ask:ask?ask[0]:null,zh:ask?ask[1]:null,opts:[[new RegExp('(^|[^a-z0-9])('+low.join('|')+')(?![a-z0-9])'),'y']],resc:/again|slow|sorry|understand/.test(low.join()),hint:p[1],first:full.split(' ')[0].replace(/[,.!?]$/,'')+'…',full:full,ch:[full,o[(i*2+1)%o.length],o[(i*2+2)%o.length]].filter(function(c,j,a){return a.indexOf(c)===j;})});ask=null;});
-  TALKS[id]={title:sp.t,who:sp.who,goal:sp.k,voice:1+sp.d%3,want:{},slots:sl,built:1,end:ask?{say:ask[0],zh:ask[1]}:null};}
-function buildLesson(sp){var f=sp.o.f,id=(f?'f':'e')+sp.d,L={id:id,day:sp.d,f:f,title:sp.t,task:sp.k,steps:[]},s=L.steps,ph=sp.ph.map(en),pool=SPECS.filter(function(x){return !x.o.f===!f&&x.d<sp.d;}),p=pool[pool.length-1],q=pool[pool.length-3],w=pool[pool.length-7];
+    var low=ks.map(function(k){return norm(k,L).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}).filter(function(k){return k;});
+    var o=allC.filter(function(c){return c!==full;}),i=sl.length,re=L==='en-US'?new RegExp('(^|[^a-z0-9])('+low.join('|')+')(?![a-z0-9])'):new RegExp(low.join('|'));
+    sl.push({id:'s'+i,ask:ask?ask[0]:null,zh:ask?ask[1]:null,opts:[[re,'y']],resc:L==='en-US'?/again|slow|sorry|understand/.test(low.join()):COURSE[L].resc.test(low.join()),hint:p[1],first:(L==='en-US'?full.split(' ')[0].replace(/[,.!?]$/,''):full.slice(0,L==='ja-JP'?3:2))+'…',full:full,ch:[full,o[(i*2+1)%o.length],o[(i*2+2)%o.length]].filter(function(c,j,a){return c&&a.indexOf(c)===j;})});ask=null;});
+  TALKS[id]={l:L,title:sp.t,who:sp.who,goal:sp.k,voice:1+sp.d%3,want:{},slots:sl,built:1,end:ask?{say:ask[0],zh:ask[1]}:null};}
+function buildLesson(sp){var LG=sp.l||'en-US',f=sp.o.f,id=(f?'f':COURSE[LG].p)+sp.d,L={id:id,l:LG,day:sp.d,f:f,title:sp.t,task:sp.k,steps:[]},s=L.steps,ph=sp.ph.map(function(x){return en(x,LG);}),pool=SPECS.filter(function(x){return (x.l||'en-US')===LG&&!x.o.f===!f&&x.d<sp.d;}),p=pool[pool.length-1],q=pool[pool.length-3],w=pool[pool.length-7];
   function add(g,k,t,o){o.g=g;o.k=k;o.t=t;s.push(o);}
-  if(p){add(0,2,'recall',{l:en(p.ph[0])});add(0,2,'recall',{l:en(p.ph[1])});}else{add(0,2,'recall',{l:['en-US','Thank you.','谢谢。']});add(0,5,'recall',{l:['en-US','Can you say that again?','你可以再说一次吗？']});}
-  if(q)add(0,3,'recall',{x:1,l:en(q.ph[2])});if(w)add(0,4,'recall',{x:1,l:en(w.ph[3])});
+  if(p){add(0,2,'recall',{l:en(p.ph[0],LG)});add(0,2,'recall',{l:en(p.ph[1],LG)});}
+  else if(LG==='ja-JP'){add(0,2,'recall',{l:[LG,'ありがとうございます。','谢谢您。']});add(0,5,'recall',{l:[LG,'もう一度お願いします。','麻烦再说一次。']});}
+  else if(LG==='ko-KR'){add(0,2,'recall',{l:[LG,'감사합니다.','谢谢您。']});add(0,5,'recall',{l:[LG,'다시 한번 말해 주세요.','请再说一次。']});}
+  else{add(0,2,'recall',{l:['en-US','Thank you.','谢谢。']});add(0,5,'recall',{l:['en-US','Can you say that again?','你可以再说一次吗？']});}
+  if(q)add(0,3,'recall',{x:1,l:en(q.ph[2],LG)});if(w)add(0,4,'recall',{x:1,l:en(w.ph[3],LG)});
   add(1,2,'info',{h:'今天的四句',p:[],lines:ph});
-  add(1,5,'dialog',{h:'听整段对话',d:sp.dl.map(function(x){var a=two(x.slice(1));return [x.charAt(0)==='<'?'你':sp.who,a[0].replace(/\*([^*\/]+)[^*]*\*/g,'$1'),a[1]];}),v:1+sp.d%3});
+  add(1,5,'dialog',{l:LG,h:'听整段对话',d:sp.dl.map(function(x){var a=two(x.slice(1));return [x.charAt(0)==='<'?'你':sp.who,clean(a[0]),a[1]];}),v:1+sp.d%3});
   var gi=sp.gist.split('|');add(1,5,'quiz',{q:gi[0],o:gi.slice(1),w:'可以回上一步再听一次对话。'});
   if(sp.pair){var a=sp.pair.split('|'),A=a[0]+'（'+a[1]+'）',B=a[2]+'（'+a[3]+'）';
     add(1,0,'info',{h:'分清楚两个声音',p:[a[4]],lines:[['en-US',a[0],a[1]],['en-US',a[2],a[3]]]});
     add(1,0,'quiz',{q:'你听到哪一个？',play:['en-US',a[2],1],o:[B,A],w:a[4]});add(1,0,'quiz',{q:'换一个人说，你听到哪一个？',play:['en-US',a[0],2],o:[A,B],w:a[4]});add(1,0,'quiz',{x:1,q:'再换一个人，你听到哪一个？',play:['en-US',sp.d%2?a[0]:a[2],3],o:sp.d%2?[A,B]:[B,A],w:a[4]});}
-  ph.forEach(function(l,i){add(2,i===3?6:2,'say',{x:i>1?1:0,l:l,tip:i===0?'先听两遍，再跟着说。重要的字说重一点。':i===1?'录下来，和示范比一比：重音的位置一样吗？':'试着不看字说一次。'});});
-  var sw=sp.swap.split('|');add(2,3,'swap',{h:'换一个词',lang:'en-US',f:sw[0],o:sw.slice(1).map(function(x){return x.split('=');})});
+  ph.forEach(function(l,i){add(2,i===3?6:2,'say',{x:i>1?1:0,l:l,tip:i===0?'先听两遍，再跟着说。'+(LG==='en-US'?'重要的字说重一点。':'每个音节说清楚，不要吞音。'):i===1?'录下来，和示范比一比。':'试着不看字说一次。'});});
+  var sw=sp.swap.split('|');add(2,3,'swap',{h:'换一个词',lang:LG,f:sw[0],o:sw.slice(1).map(function(x){return x.split('=');})});
   var dl=sp.dl,j;for(j=0;j<dl.length-1;j++)if(dl[j].charAt(0)==='>')break;
-  if(dl[j+1])add(2,5,'rapid',{x:1,q:'听完，5 秒内开口。你要说的意思是：「'+two(dl[j+1])[1]+'」',play:['en-US',two(dl[j].slice(1))[0],2],l:['en-US',two(dl[j+1].slice(1))[0].replace(/\*([^*\/]+)[^*]*\*/g,'$1'),two(dl[j+1])[1]]});
-  var rd=sp.read,o={q:rd[0],o:rd[2].split('|'),w:rd[3],read:rd[1].replace(/^#/,'').replace(/[→_]/g,'')};if(rd[1].charAt(0)==='#')o.sign=rd[1].slice(1);else o.show=rd[1];add(3,1,'quiz',o);
-  if(sp.o.exam)add(3,0,'exam',{unit:sp.d,f:f});
+  if(dl[j+1])add(2,5,'rapid',{x:1,q:'听完，5 秒内开口。你要说的意思是：「'+two(dl[j+1])[1]+'」',play:[LG,two(dl[j].slice(1))[0],2],l:[LG,clean(two(dl[j+1].slice(1))[0]),two(dl[j+1])[1]]});
+  if(sp.o.let){var lt=sp.o.let.split('|');add(3,1,'letters',{l:LG,c:lt});
+    [0,1].forEach(function(n){var c=lt[(sp.d+n*2)%lt.length],r=lt.filter(function(z){return z!==c;});add(3,1,'quiz',{x:n,q:'你听到哪一个字？',play:[LG,c,n],o:[c,r[n%r.length],r[(n+1)%r.length]].filter(function(z,i,y){return y.indexOf(z)===i;}),w:c+' 读作 '+romOf(c)+'。'});});}
+  var rd=sp.read,plain=rd[1].replace(/^#/,'').replace(/[→_]/g,''),o={q:rd[0],o:rd[2].split('|'),w:rd[3],l:LG,read:plain,rr:romOf(plain)};if(rd[1].charAt(0)==='#')o.sign=rd[1].slice(1);else o.show=rd[1];add(3,1,'quiz',o);
+  if(sp.o.exam)add(3,0,'exam',{unit:sp.d,l:LG});
   buildTalk(id,sp);
-  if(sp.o.final){add(4,5,'talk',{id:'e20',rand:1});add(4,5,'talk',{id:'e34',rand:1});add(4,5,'talk',{id:'e48',rand:1});}
-  add(4,5,'talk',{id:id});add(4,6,'ai',{s:{t:sp.t,k:sp.k,who:sp.who,day:sp.d,f:f,ph:sp.ph}});
+  if(sp.o.final)(LG==='en-US'?[1,2,3]:[1,2]).forEach(function(){add(4,5,'talk',{id:id,rand:1});});
+  add(4,5,'talk',{id:id});add(4,6,'ai',{s:{l:LG,t:sp.t,k:sp.k,who:sp.who,day:sp.d,f:f,ph:sp.ph}});
   LESSONS.push(L);}
 SPECS.forEach(buildLesson);
 LESSONS.sort(function(a,b){return (a.f||0)-(b.f||0)||a.day-b.day;});
-var MAIN=LESSONS.filter(function(l){return !l.f;}), ELEC=LESSONS.filter(function(l){return l.f;});
+var MAIN,UN,CO,ELEC=LESSONS.filter(function(l){return l.f;});
+function setCourse(c){if(!COURSE[c])c='en-US';S.course=c;CO=COURSE[c];UN=CO.u;MAIN=LESSONS.filter(function(l){return !l.f&&(l.id.charAt(0)==='c'||(l.l||'en-US')===c);});}
+setCourse(S.course);
 
 function today0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 
@@ -116,7 +132,7 @@ var IC={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V
 function btn(a,label,cls,arg){return '<button class="'+(cls||'')+'" data-a="'+a+'"'+(arg!=null?' data-v="'+esc(arg)+'"':'')+'>'+label+'</button>';}
 var said=[];
 function playBtn(l,o,label,cls){said.push([l[0],l[1],o||{}]);return btn('play',IC.play+(label?'<span>'+label+'</span>':''),(label?'':'ic ')+(cls||''),said.length-1).replace('<button','<button'+(label?'':' aria-label="播放：'+esc(l[1])+'"'));}
-function lineRow(l){return '<div class="line"><div><b lang="'+l[0]+'">'+esc(l[1])+'</b>'+(l[3]?'<i>'+esc(l[3])+'</i>':'')+'<span>'+esc(l[2])+'</span></div>'+playBtn(l,{v:l[4]||0})+'</div>';}
+function lineRow(l){return '<div class="line"><div><b lang="'+l[0]+'">'+esc(l[1])+'</b>'+(rom(l)?'<i>'+esc(rom(l))+'</i>':'')+'<span>'+esc(l[2])+'</span></div>'+playBtn(l,{v:l[4]||0})+'</div>';}
 function show(h){said=[];return h;}
 function paint(h,keep){V.innerHTML=h;if(!keep)window.scrollTo(0,0);}
 
@@ -124,18 +140,19 @@ function paint(h,keep){V.innerHTML=h;if(!keep)window.scrollTo(0,0);}
 function steps(L){return L.steps.filter(function(s){return !(S.short&&s.x)&&(s.t!=='ai'||cloud);});}
 function nextLesson(){for(var i=0;i<MAIN.length;i++)if(!S.fin[MAIN[i].id])return MAIN[i];return MAIN[MAIN.length-1];}
 function vToday(){said=[];var L=nextLesson(),n=dueList().length,p=S.pos[L.id]||0,h='';
-  h+='<section class="hero"><p class="brand"><img src="icon-192.png" alt=""><b>语言学习通</b>'+(cloud?(/\/sc\//.test(location.pathname)?'<a href="../">繁體</a>':'<a href="sc/">简体</a>'):'')+'</p><p>'+(S.fin.e60?'六十天已完成，欢迎再练':'第 '+L.day+' 天')+'</p><h1>'+esc(L.title)+'</h1><p class="task">'+esc(L.task)+'</p>'+
+  h+='<section class="hero"><p class="brand"><img src="icon-192.png" alt=""><b>语言学习通</b>'+(cloud?(/\/sc\//.test(location.pathname)?'<a href="../">繁體</a>':'<a href="sc/">简体</a>'):'')+'</p><p>'+(S.fin[MAIN[MAIN.length-1].id]?'课程已完成，欢迎再练':CO.n+'・第 '+L.day+' 天')+'</p><h1>'+esc(L.title)+'</h1><p class="task">'+esc(L.task)+'</p>'+
    btn('open',p?'从上次的地方继续':'开始今天的课','big',L.id)+
    '<div class="seg" role="group" aria-label="课程长度">'+btn('len','完整版',S.short?'':'on',0)+btn('len','今天只有 10 分钟',S.short?'on':'',1)+'</div></section>';
+  h+='<div class="pad"><h2 class="t0">我要学</h2><div class="seg" role="group" aria-label="选择语言">'+['en-US','ja-JP','ko-KR'].map(function(c){return btn('course',COURSE[c].n,S.course===c?'on':'',c);}).join('')+'</div></div>';
   if(n)h+='<div class="pad">'+btn('tab','有 '+n+' 句该复习了','wide','review')+'</div>';
   var dn=MAIN.filter(function(l){return S.fin[l.id];}).length;
   function li(l){var d=S.fin[l.id];return '<li>'+btn('open','<em>'+l.day+'</em><span><b>'+esc(l.title)+'</b><small>'+(d?'已完成，可以再练':esc(l.task))+'</small></span>',d?'ok':'',l.id)+'</li>';}
-  h+='<div class="pad"><h2>六十天课程</h2><p>已完成 '+dn+' 天，共 60 天。</p><meter class="full" min="0" max="60" value="'+dn+'" aria-label="完成天数"></meter>'+UNITS.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
-   '<h2>选修</h2><details class="unit"><summary><b>圣经英文与分享见证</b><small>八课，想学的人再打开。经文为 World English Bible 与和合本。</small></summary><ol class="less">'+ELEC.map(li).join('')+'</ol></details></div>';
+  h+='<div class="pad"><h2>'+CO.n+'课程</h2><p>已完成 '+dn+' 天，共 '+CO.days+' 天。'+(S.course==='en-US'?'':'前 7 天共通课和其他语言共用。')+'</p><meter class="full" min="0" max="'+CO.days+'" value="'+dn+'" aria-label="完成天数"></meter>'+UN.map(function(u){var a=MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];}),n=a.filter(function(l){return S.fin[l.id];}).length;return '<details class="unit"'+(L.day>=u[0]&&L.day<=u[1]?' open':'')+'><summary><b>'+esc(u[2])+'</b><small>第 '+u[0]+'–'+u[1]+' 天，完成 '+n+'／'+a.length+'</small></summary><ol class="less">'+a.map(li).join('')+'</ol></details>';}).join('')+
+   (S.course!=='en-US'?'</div>':'<h2>选修</h2><details class="unit"><summary><b>圣经英文与分享见证</b><small>八课，想学的人再打开。经文为 World English Bible 与和合本。</small></summary><ol class="less">'+ELEC.map(li).join('')+'</ol></details></div>');
   paint(h);}
 
 /* ---------- 上课 ---------- */
-function openLesson(id){var L=lessonBy(id);if(L.steps.some(function(s){return s.rand;})){var pk=shuffle(MAIN.filter(function(l){return l.day>13&&l.day<59&&TALKS[l.id];}));L.steps.forEach(function(s){if(s.rand)s.id=pk.pop().id;});}cur={L:L,st:steps(L),i:S.pos[id]||0,mode:S.short};if(cur.i>=cur.st.length)cur.i=0;step();}
+function openLesson(id){var L=lessonBy(id);if(L.steps.some(function(s){return s.rand;})){var pk=shuffle(MAIN.filter(function(l){return l.day>(S.course==='en-US'?13:11)&&l.day<CO.days-1&&TALKS[l.id];}));L.steps.forEach(function(s){if(s.rand)s.id=pk.pop().id;});}cur={L:L,st:steps(L),i:S.pos[id]||0,mode:S.short};if(cur.i>=cur.st.length)cur.i=0;step();}
 function step(){recKill();hush();myUrl=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}clearInterval(step.t);document.body.className='in';
   var c=cur,s=c.st[c.i];if(!s)return finish();S.pos[c.L.id]=c.i;save();said=[];
   var bar='<header class="bar">'+btn('quit','离开','txt')+'<ol>'+G.map(function(g,i){return '<li class="'+(i===s.g?'on':i<s.g?'past':'')+'">'+g+'</li>';}).join('')+'</ol><small>'+(c.i+1)+'／'+c.st.length+'</small></header>';
@@ -147,27 +164,29 @@ function mark(){var L=cur.L,s=cur.st[cur.i];S.done[L.id]=S.done[L.id]||{};S.done
 function next(){mark();cur.i++;step();}
 function finish(){var L=cur.L;S.fin[L.id]=Date.now();S.pos[L.id]=0;save();
   var words=[];L.steps.forEach(function(s){if(s.t==='say')words.push(s.l);});said=[];
-  paint('<section class="hero end"><p>'+(L.f?'选修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>今天带走这几句</h2>'+words.map(lineRow).join('')+'<p class="note">今天找一个机会，对一个人说出其中一句。</p>'+(L.id==='e60'?'<p>你从不敢开口，走到能把事情办成。现在再录一次自己的声音，和第一次比一比。</p>'+btn('tab','录下 60 天后的我','big','me'):'')+btn('home','回到今天',L.id==='e60'?'wide':'big')+'</div>');}
+  paint('<section class="hero end"><p>'+(L.f?'选修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>今天带走这几句</h2>'+words.map(lineRow).join('')+'<p class="note">今天找一个机会，对一个人说出其中一句。</p>'+(L.day===COURSE[L.l||'en-US'].days&&!L.f?'<p>你从不敢开口，走到能把事情办成。现在再录一次自己的声音，和第一次比一比。</p>'+btn('tab','录下学完以后的我','big','me'):'')+btn('home','回到今天',L.day===COURSE[L.l||'en-US'].days&&!L.f?'wide':'big')+'</div>');}
 var R={
  info:function(s){return '<h1>'+esc(s.h)+'</h1>'+s.p.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+(s.lines||[]).map(lineRow).join('');},
- quiz:function(s){s._o=shuffle(s.o);return '<h1>'+esc(s.q)+'</h1>'+(s.show?'<p class="show">'+esc(s.show)+'</p>':'')+(s.sign?'<p class="sign">'+esc(s.sign)+'</p>':'')+
-   (s.read?'<div class="row">'+playBtn(['en-US',s.read],{},'念给我听')+'</div>':'')+(s.menu?'<div class="menu"><b>Menu</b>'+s.menu.map(function(m){return '<div><span>'+esc(m[0])+'</span><span>$'+m[1]+'</span></div>';}).join('')+'</div>':'')+
+ quiz:function(s){s._o=shuffle(s.o);return '<h1>'+esc(s.q)+'</h1>'+(s.show?'<p class="show" lang="'+(s.l||'zh')+'">'+esc(s.show)+'</p>':'')+(s.sign?'<p class="sign" lang="'+(s.l||'zh')+'">'+esc(s.sign)+'</p>':'')+
+   (s.read?'<div class="row">'+playBtn([s.l||'en-US',s.read],{},'念给我听')+'</div>':'')+(s.menu?'<div class="menu"><b>Menu</b>'+s.menu.map(function(m){return '<div><span>'+esc(m[0])+'</span><span>$'+m[1]+'</span></div>';}).join('')+'</div>':'')+
    (s.play?'<div class="row">'+playBtn(s.play,{v:s.play[2]||0},'播放','big2')+playBtn(s.play,{v:s.play[2]||0,slow:1},'慢慢听')+'</div>':'')+
    '<div class="opts">'+s._o.map(function(o,i){return btn('ans',esc(o),'',i);}).join('')+'</div><p class="fb" id="fb" role="status"></p>';},
- say:function(s){var l=s.l;return '<h1>跟着说</h1><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(l[3]?'<p class="rom">'+esc(l[3])+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'听示范','big2')+playBtn(l,{slow:1},'慢慢听')+'</div><p class="tip">'+esc(s.tip)+'</p><div id="rc" class="rc"></div>';},
+ letters:function(s){return '<h1>认识今天的字母</h1><p>按一个字，听它的声音，再跟着念。写在纸上或手掌上，会记得更牢。</p><div class="kana">'+s.c.map(function(c){said.push([s.l,c,{}]);return btn('play','<b lang="'+s.l+'">'+esc(c)+'</b><small>'+esc(romOf(c))+'</small>','',said.length-1);}).join('')+'</div>';},
+ say:function(s){var l=s.l;return '<h1>跟着说</h1><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'听示范','big2')+playBtn(l,{slow:1},'慢慢听')+'</div><p class="tip">'+esc(s.tip)+'</p><div id="rc" class="rc"></div><div id="hk">'+(srBad?'':btn('hark',IC.mic+'<span>让手机听听看</span>','wide'))+'</div>';},
  recall:function(s){return '<h1>用'+LANG[s.l[0]]+'怎么说？</h1><p class="huge">'+esc(s.l[2])+'</p><p>先开口说出来，再翻开核对。想不起来也没关系。</p><div id="rv"></div>';},
  order:function(s){s._o=shuffle(s.a);if(s._o.join()===s.a.join())s._o.reverse();s._p=[];return '<h1>'+esc(s.q)+'</h1><p>依顺序点积木。</p><div class="slots" id="sl"></div><div class="opts two" id="tk"></div><p class="fb" id="fb" role="status"></p>';},
- dialog:function(s){return '<h1>'+esc(s.h)+'</h1><p>第一遍先听，不看字。听完再打开中文，最后看英文。</p><div class="row">'+btn('dplay',IC.play+'<span>播放整段</span>','big2')+'</div><div class="seg">'+btn('dl','不看字','on',0)+btn('dl','看中文','',1)+btn('dl','看英文','',2)+'</div><div id="dg"></div>';},
- swap:function(s){s._i=s._i||0;return '<h1>'+esc(s.h)+'</h1><p>看中文，把整句说出来，再听示范核对。四个都试试看。</p><div class="opts two">'+s.o.map(function(o,i){return btn('swap',esc(o[1]),'',i);}).join('')+'</div><div id="sw"></div>';},
+ dialog:function(s){return '<h1>'+esc(s.h)+'</h1><p>第一遍先听，不看字。听完再打开中文，最后看原文。</p><div class="row">'+btn('dplay',IC.play+'<span>播放整段</span>','big2')+'</div><div class="seg">'+btn('dl','不看字','on',0)+btn('dl','看中文','',1)+btn('dl','看原文','',2)+'</div><div id="dg"></div>';},
+ swap:function(s){s._i=s._i||0;return '<h1>'+esc(s.h)+'</h1><p>看中文，把整句说出来，再听示范核对。每个都试试看。</p><div class="opts two">'+s.o.map(function(o,i){return btn('swap',esc(o[1]),'',i);}).join('')+'</div><div id="sw"></div>';},
  rapid:function(s){return '<h1>'+esc(s.q)+'</h1><p id="cd" class="huge" role="status">准备好了吗？</p><div class="row">'+btn('rapid','开始','big2')+'</div><div id="rv"></div>';},
  plan:function(s){return '<h1>'+esc(s.h)+'</h1><p>'+esc(s.p)+'</p><label>我想学的语言<input id="pl" data-p="lang" value="'+esc(S.plan.lang)+'"></label>'+KEYS.map(function(k,i){return '<label>'+k.n+'：'+k.q+'<input id="p'+i+'" data-p="'+i+'" value="'+esc(S.plan[i])+'"></label>';}).join('');},
  talk:function(s){return talkHtml(s.id);},
  ai:function(s){return aiHtml(s.s);},
- exam:function(){return '<h1>听辨验收</h1><p>听一句英文，选出意思。十题答对八题就过关。</p><div id="ex1">'+btn('exre','开始','big')+'</div>';}
+ exam:function(){return '<h1>听辨验收</h1><p>听一句话，选出意思。十题答对八题就过关。</p><div id="ex1">'+btn('exre','开始','big')+'</div>';}
 };
 var A={
  info:function(){nextBtn();},
  quiz:function(s){foot('');if(s.play)setTimeout(function(){if(cur&&cur.st[cur.i]===s)speak(s.play[0],s.play[1],{v:s.play[2]||0});},350);},
+ letters:function(){nextBtn();},
  say:function(s){recUi();foot(btn('sayok','还要再练','',0)+btn('sayok','我会说了','big',1));},
  recall:function(){foot(btn('flip','翻开答案','big'));},
  order:function(s){foot('');drawOrder(s);},
@@ -183,50 +202,60 @@ function recUi(st){var h;if(recUi.no)h='<div class="card"><p>'+micWhy(recUi.no)+
   else if(st===1)h=btn('recstop',IC.mic+'<span>说完了，按这里停止</span>','rec on');
   else h=btn('rec',IC.mic+'<span>'+(myUrl?'再录一次':'录下我的声音')+'</span>','rec')+(myUrl?'<p class="note">听听自己的声音：</p><audio controls playsinline preload="metadata" src="'+myUrl+'"></audio>':'');
   if($('rc'))$('rc').innerHTML=h;}
-function reveal(l){return '<div class="card"><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(l[3]?'<p class="rom">'+esc(l[3])+'</p>':'')+'<div class="row">'+playBtn(l,{},'听示范','big2')+'</div></div>';}
+function reveal(l){return '<div class="card"><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<div class="row">'+playBtn(l,{},'听示范','big2')+'</div></div>';}
 function drawOrder(s){$('sl').innerHTML=s._p.map(function(i){return btn('unpick',esc(s._o[i]),'',i);}).join('')||'<span>点下面的积木</span>';
   $('tk').innerHTML=s._o.map(function(o,i){return s._p.indexOf(i)<0?btn('pick',esc(o),'',i):'';}).join('');
   if(s._p.length===s.a.length){var ok=s._p.map(function(i){return s._o[i];}).join('|')===s.a.join('|');
     $('fb').className='fb '+(ok?'good':'bad');$('fb').textContent=ok?'答对了：'+s.l[1]+'　'+s.l[2]:'顺序还不对。点积木拿下来，再试一次。';
     if(ok){speak(s.l[0],s.l[1]);nextBtn();}}else{$('fb').textContent='';$('fb').className='fb';}}
-function dlg(m){var s=cur.st[cur.i];$('dg').innerHTML=m?'<div class="chat">'+s.d.map(function(d){said.push(['en-US',d[1],{v:d[0]==='你'?0:(s.v||1)}]);return '<div class="'+(d[0]==='你'?'me':'')+'"><small>'+d[0]+'</small>'+btn('play',esc(m===1?d[2]:d[1]),'bub',said.length-1)+'</div>';}).join('')+'</div>':'';}
-function dplay(i){var s=cur&&cur.st[cur.i];if(!s||s.t!=='dialog'||i>=s.d.length)return;speak('en-US',s.d[i][1],{v:s.d[i][0]==='你'?0:(s.v||1)},function(){setTimeout(function(){if(cur&&cur.st[cur.i]===s&&dplay.on===gen)dplay(i+1);},350);});dplay.on=gen;}
+function tx(t){var r=romOf(t);return esc(t)+(r?'<i class="r">'+esc(r)+'</i>':'');}
+function dlg(m){var s=cur.st[cur.i];$('dg').innerHTML=m?'<div class="chat">'+s.d.map(function(d){said.push([s.l||'en-US',d[1],{v:d[0]==='你'?0:(s.v||1)}]);return '<div class="'+(d[0]==='你'?'me':'')+'"><small>'+d[0]+'</small>'+btn('play',m===1?esc(d[2]):tx(d[1]),'bub',said.length-1)+'</div>';}).join('')+'</div>':'';}
+function dplay(i){var s=cur&&cur.st[cur.i];if(!s||s.t!=='dialog'||i>=s.d.length)return;speak(s.l||'en-US',s.d[i][1],{v:s.d[i][0]==='你'?0:(s.v||1)},function(){setTimeout(function(){if(cur&&cur.st[cur.i]===s&&dplay.on===gen)dplay(i+1);},350);});dplay.on=gen;}
+
+/* 发音检查：请手机的语音辨识听一次，看它听懂哪些字。不是音素评分，只回答「别人听得懂吗」 */
+function units(t,l){return l==='en-US'?t.split(/\s+/):t.split('');}
+function harkShow(l,heard){var L=l[0],raw=units(l[1].replace(/’/g,"'"),L),H=L==='en-US'?norm(heard,L).replace(/[^a-z0-9' ]/g,' ').split(/\s+/):norm(heard,L).split(''),T=raw.map(function(w){return norm(w,L).replace(L==='en-US'?/[^a-z0-9']/g:/$^/,'');}),i,j,m=[];
+  for(i=0;i<=T.length;i++){m[i]=[];for(j=0;j<=H.length;j++)m[i][j]=i&&j?(T[i-1]&&T[i-1]===H[j-1]?m[i-1][j-1]+1:Math.max(m[i-1][j],m[i][j-1])):0;}
+  var ok={};i=T.length;j=H.length;while(i&&j){if(T[i-1]&&T[i-1]===H[j-1]){ok[i-1]=1;i--;j--;}else if(m[i-1][j]>=m[i][j-1])i--;else j--;}
+  var tot=0,hit=0,h=raw.map(function(w,n){if(!T[n])return esc(w);tot++;if(ok[n])hit++;return ok[n]?'<span class="ho">'+esc(w)+'</span>':'<u class="hx">'+esc(w)+'</u>';}).join(L==='en-US'?' ':''),p=tot?hit/tot:0;
+  $('hk').innerHTML='<div class="card" role="status"><h2>'+(p>=0.8?'听得懂！说得很清楚。':p>=0.5?'大部分听得懂。':'这次不太清楚，再试一次。')+'</h2><p class="huge" lang="'+L+'">'+h+'</p>'+(p<1?'<p>有底线的部分，再听示范、慢慢说一次。</p>':'')+'<p class="note">手机听到的是：'+esc(heard)+'<br>手机也会听错，尤其是数字、人名和'+(L==='ja-JP'?'汉字与假名的写法':'同音字')+'，参考就好。</p></div>'+btn('hark',IC.mic+'<span>再说一次</span>','wide');}
+function hark(l){listen(function(t){harkShow(l,t);},'[data-a=hark]',function(m){$('hk').innerHTML=srBad?'<p class="note">这里不能语音辨识，请用录音比一比。</p>':'<p class="fb bad">'+m+'</p>'+btn('hark',IC.mic+'<span>再说一次</span>','wide');},l[0]);}
 
 /* ---------- 任务对话 ---------- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition, srBad=!SR, sr=null;
 function talkHtml(id){var d=TALKS[id];tk={id:id,d:d,f:{},hint:0,log:[],slow:0,ask:null,over:0,used:{}};
   return '<h1>'+esc(d.title)+'</h1><p class="goal"><b>任务</b>'+esc(d.goal)+'</p><div class="chat" id="ch"></div><div id="tc">'+btn('tstart','开始对话','big')+'</div>';}
 function slot(){for(var i=0;i<tk.d.slots.length;i++)if(!(tk.d.slots[i].id in tk.f))return tk.d.slots[i];return null;}
-function bub(me,t,zh,o){tk.log.push([me,t,zh,o||{}]);var i,h='';for(i=0;i<tk.log.length;i++){var b=tk.log[i];said.push(['en-US',b[1],b[3]]);h+='<div class="'+(b[0]?'me':'')+'"><small>'+(b[0]?'你':esc(tk.d.who))+'</small>'+btn('play',esc(b[1]),'bub',said.length-1)+'</div>';}
+function bub(me,t,zh,o){tk.log.push([me,t,zh,o||{}]);var i,h='';for(i=0;i<tk.log.length;i++){var b=tk.log[i];said.push([tk.d.l||'en-US',b[1],b[3]]);h+='<div class="'+(b[0]?'me':'')+'"><small>'+(b[0]?'你':esc(tk.d.who))+'</small>'+btn('play',tx(b[1]),'bub',said.length-1)+'</div>';}
   $('ch').innerHTML=h;var c=$('ch').lastChild;if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});}
-function staff(t,zh,o){o=o||{};o.v=tk.d.voice;if(!o.keep)tk.ask=[t,zh,o];bub(0,t,zh,o);var me=tk;ctl('');speak('en-US',t,o,function(){if(tk===me)tk.t0=Date.now();});}
+function staff(t,zh,o){o=o||{};o.v=tk.d.voice;if(!o.keep)tk.ask=[t,zh,o];bub(0,t,zh,o);var me=tk;ctl('');speak(tk.d.l||'en-US',t,o,function(){if(tk===me)tk.t0=Date.now();});}
 function ctl(ex){if(!tk||tk.over)return;var s=slot(),h='';if(!s)return;
   h+=(srBad?btn('tdone',IC.mic+'<span>我说完了</span>','rec'):btn('tmic',IC.mic+'<span>按一下，开口说</span>','rec'))+
-   '<p class="note">'+(srBad?'先开口说出来，再按「我说完了」选你刚才说的那一句。':'用英文回答，听不懂也可以请对方再说一次。')+'</p><div id="ex">'+(ex||'')+'</div>'+
+   '<p class="note">'+(srBad?'先开口说出来，再按「我说完了」选你刚才说的那一句。':'用'+COURSE[tk.d.l||'en-US'].n+'回答，听不懂也可以请对方再说一次。')+'</p><div id="ex">'+(ex||'')+'</div>'+
    '<p class="q">卡住了？</p><div class="row">'+btn('hint','什么意思','',1)+btn('hint','第一个词','',2)+btn('hint','整句','',3)+btn('tslow','慢慢再听','')+'</div>'+
    '<div class="type"><input id="ti" aria-label="用打字回答" placeholder="也可以用打字" autocapitalize="off" autocomplete="off">'+btn('tsend','送出')+'</div>'+(srBad?'':btn('tdone','不能录音？改用选的','txt'));
   $('tc').innerHTML=h;}
 function talkStart(){var d=tk.d;if(d.open)staff(d.open.say,d.open.zh,{fast:d.open.fast});else{var s=slot();if(s.ask)staff(s.ask,s.zh);else{tk.ask=['','（轮到你先开口）',{}];ctl('<p class="card">这次由你先开口。</p>');}}}
-function hear(raw){if(!tk||tk.over)return;var t=String(raw).toLowerCase().replace(/[’‘]/g,"'").replace(/\bokay\b/g,'ok').trim(),s=slot(),i,j,x,hit=false;if(!t)return;
+function hear(raw){if(!tk||tk.over)return;var TL=tk.d.l||'en-US',CC=COURSE[TL],t=norm(raw,TL),s=slot(),i,j,x,hit=false;if(!t)return;
   bub(1,raw,'',{v:0});if(tk.t0){tk.max=Math.max(tk.max||0,Date.now()-tk.t0);tk.t0=0;}
-  if(s.id!=='again'&&!s.resc&&tk.ask[0]&&/\b(say|tell|explain).*\bagain|^(sorry,? )?again|repeat|pardon|speak slow|slower|slowly|what was that|don't understand/.test(t)){tk.saved=1;return staff(tk.ask[0],tk.ask[1],{slow:1});}
+  if(s.id!=='again'&&!s.resc&&tk.ask[0]&&CC.resc.test(t)){tk.saved=1;return staff(tk.ask[0],tk.ask[1],{slow:1});}
   for(i=0;i<tk.d.slots.length;i++){x=tk.d.slots[i];if((x.id in tk.f)||(x!==s&&!x.any))continue;
     for(j=0;j<x.opts.length;j++)if(x.opts[j][0].test(t)){if(x.opts[j][1]===null){if(x===s)return staff(x.again[0],x.again[1]);}else{tk.f[x.id]=x.opts[j][1];if(x===s)hit=true;}break;}}
-  if(!hit)return staff('Sorry, what was that?','抱歉，你说什么？',{keep:1});
+  if(!hit)return staff(CC.sorry[0],CC.sorry[1],{keep:1});
   s=slot();if(!s)talkEnd();else if(s.ask)staff(s.ask,s.zh,{slow:s.slow});else ctl('');}
-function talkEnd(){var d=tk.d,w,miss=false;for(w in d.want)if(tk.f[w]!==d.want[w])miss=true;tk.over=1;var o={v:d.voice};if(d.end){bub(0,d.end.say,d.end.zh,o);speak('en-US',d.end.say,o);}
+function talkEnd(){var d=tk.d,w,miss=false;for(w in d.want)if(tk.f[w]!==d.want[w])miss=true;tk.over=1;var o={v:d.voice};if(d.end){bub(0,d.end.say,d.end.zh,o);speak(d.l||'en-US',d.end.say,o);}
   var pass=!miss&&tk.hint<=1,h='<div class="card" role="status"><h2>'+(miss?'东西买到了，但和任务不一样':pass?'任务完成':'任务完成，提示用了 '+tk.hint+' 次')+'</h2>';
   h+='<p>'+(miss?'任务是：'+esc(d.goal)+'再试一次就好。':pass?'对方听懂了，你也把事情办成了。':'下次试试看只用一次提示。')+'</p>';
   if(tk.saved)h+='<p>你用了求救句，让对话继续下去，这很厉害。</p>';
   if(tk.max)h+='<p class="note">最长的一次回应用了 '+Math.round(tk.max/1000)+' 秒。</p>';
-  h+='<p class="note">可以这样说：</p>'+d.slots.map(function(s){return lineRow(['en-US',s.full,s.hint||s.zh]);}).join('')+'</div>'+btn('tagain','再练一次','wide');
+  h+='<p class="note">可以这样说：</p>'+d.slots.map(function(s){return lineRow([d.l||'en-US',s.full,s.hint||s.zh]);}).join('')+'</div>'+btn('tagain','再练一次','wide');
   if(!miss&&!d.built)d.slots.forEach(function(s){rate(['en-US',s.full,s.hint||s.zh],tk.hint<=1);});
   $('tc').innerHTML=h;if(cur)nextBtn(cur.i===cur.st.length-1?'完成今天的课':'下一步');}
-function mic(){listen(hear,'[data-a=tmic]',function(m){ctl(m?'<p class="fb bad">'+m+'</p>':'');});}
+function mic(){listen(hear,'[data-a=tmic]',function(m){ctl(m?'<p class="fb bad">'+m+'</p>':'');},tk.d.l);}
 
 /* ---------- 单元听辨：10 题，8 题过关 ---------- */
 var ex=null;
-function examInit(s){var u=UNITS.filter(function(x){return s.unit>=x[0]&&s.unit<=x[1];})[0],pool=[];SPECS.forEach(function(x){if(!x.o.f&&x.d>=(u[0]===56?8:u[0])&&x.d<=u[1])x.ph.forEach(function(p){pool.push(en(p));});});
+function examInit(s){var lg=s.l||'en-US',us=COURSE[lg].u,u=us.filter(function(x){return s.unit>=x[0]&&s.unit<=x[1];})[0],pool=[];SPECS.forEach(function(x){if((x.l||'en-US')===lg&&!x.o.f&&x.d>=(u===us[us.length-1]?8:u[0])&&x.d<=u[1])x.ph.forEach(function(p){pool.push(en(p,lg));});});
   ex={pool:pool,q:shuffle(pool).slice(0,10),i:0,ok:0};examShow();}
 function examShow(){var h;if(ex.i>=ex.q.length){var pass=ex.ok>=8;h='<div class="card" role="status"><h2>答对 '+ex.ok+' 题，共 10 题</h2><p>'+(pass?'过关！你的耳朵进步很多。':'8 题过关。再听一次就会更熟，也可以先往下走。')+'</p></div>'+(pass?'':btn('exre','再考一次','wide'));$('ex1').innerHTML=h;nextBtn();return;}
   var c=ex.q[ex.i],o=[c];shuffle(ex.pool).forEach(function(p){if(o.length<3&&p[2]!==c[2])o.push(p);});ex.o=shuffle(o);ex.done=0;said=[];
@@ -241,25 +270,25 @@ function aiCall(sys,msgs,ok,bad){if(aiLeft()<=0)return bad('今天的 AI 对话�
     if(d){if(d.content&&d.content.forEach)d.content.forEach(function(b){if(b&&typeof b.text==='string')t+=b.text;});else t=d.reply||d.text||(d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'';}
     if(x.status===200&&t)ok(t.trim());else bad('AI 暂时没有回应，请再试一次。');};
   x.onerror=x.ontimeout=function(){bad('连不上 AI，请检查网络后再试一次。');};x.send(JSON.stringify({system:sys,messages:msgs,tier:'fast',max_tokens:220}));}
-function aiSys(s){var n=s.day||20,mx=s.f?12:n<21?8:n<42?10:14;return 'You are role-playing in a spoken English lesson for an adult beginner whose first language is Chinese. Your role: '+s.who+'. The learner\'s task: '+s.k+' ('+s.t+'). Sentences the learner knows: '+s.ph.map(function(p){return p.split('|')[0];}).join(' / ')+
-  '\nRules: Stay in role. Reply with ONE short spoken American English sentence, at most '+mx+' words, using very common words. Respond to the meaning; never lecture or list corrections. If the learner makes a mistake, naturally say the right form inside your reply. If you do not understand, say: Sorry, what was that? If asked to repeat, repeat more simply.'+(n>=30?' Add one small, realistic surprise during the conversation.':'')+' Never ask for a real address, ID, or account number. When the task is finished, say a short goodbye and add [DONE]. If the learner writes about real danger, self-harm or a real emergency, leave the role and answer in Simplified Chinese: care for them calmly and urge them to contact local emergency services and someone they trust now. Output only the spoken line, no quotes, no stage directions.';}
+function aiSys(s){var n=s.day||20,mx=s.f?12:n<21?8:n<42?10:14;return 'You are role-playing in a spoken '+COURSE[s.l||'en-US'].ai+' lesson for an adult beginner whose first language is Chinese. Your role: '+s.who+'. The learner\'s task: '+s.k+' ('+s.t+'). Sentences the learner knows: '+s.ph.map(function(p){return p.split('|')[0];}).join(' / ')+
+  '\nRules: Stay in role. Reply with ONE short spoken '+COURSE[s.l||'en-US'].ai+' sentence, at most '+mx+' words, using very common words.'+COURSE[s.l||'en-US'].style+' Respond to the meaning; never lecture or list corrections. If the learner makes a mistake, naturally say the right form inside your reply. If you do not understand, say: '+COURSE[s.l||'en-US'].sorry[0]+' If asked to repeat, repeat more simply.'+(n>=30?' Add one small, realistic surprise during the conversation.':'')+' Never ask for a real address, ID, or account number. When the task is finished, say a short goodbye and add [DONE]. If the learner writes about real danger, self-harm or a real emergency, leave the role and answer in Simplified Chinese: care for them calmly and urge them to contact local emergency services and someone they trust now. Output only the spoken line, no quotes, no stage directions.';}
 function aiHtml(s){ai={s:s,m:[{role:'user',content:'(The learner is here. Begin the conversation in your role.)'}],n:0,over:0,busy:0};
   return '<h1>和 AI 自由练：'+esc(s.t)+'</h1><p class="goal"><b>任务</b>'+esc(s.k)+'</p><p class="note">这次没有剧本，AI 会依你说的话回答。AI 有时会说错。请不要说出真实的地址、证件或帐号。</p><div class="chat" id="ch"></div><div id="tc">'+btn('aistart','开始对话','big')+(cur?btn('next','今天先跳过','txt'):'')+'</div>';}
-function aiDraw(){said=[];$('ch').innerHTML=ai.m.slice(1).map(function(m){said.push(['en-US',m.content,{v:m.role==='user'?0:1}]);return '<div class="'+(m.role==='user'?'me':'')+'"><small>'+(m.role==='user'?'你':esc(ai.s.who))+'</small>'+btn('play',esc(m.content),'bub',said.length-1)+'</div>';}).join('')+(ai.busy?'<div><small>'+esc(ai.s.who)+'</small><p class="note" role="status">正在想…</p></div>':'');var c=$('ch').lastChild;if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});}
+function aiDraw(){said=[];$('ch').innerHTML=ai.m.slice(1).map(function(m){said.push([ai.s.l||'en-US',m.content,{v:m.role==='user'?0:1}]);return '<div class="'+(m.role==='user'?'me':'')+'"><small>'+(m.role==='user'?'你':esc(ai.s.who))+'</small>'+btn('play',esc(m.content),'bub',said.length-1)+'</div>';}).join('')+(ai.busy?'<div><small>'+esc(ai.s.who)+'</small><p class="note" role="status">正在想…</p></div>':'');var c=$('ch').lastChild;if(c&&c.scrollIntoView)c.scrollIntoView({block:'center'});}
 function aiCtl(msg){if(!ai||ai.over)return;$('tc').innerHTML=(msg?'<p class="card" role="status">'+msg+'</p>':'')+(srBad?'<p class="note">点下面的格子，再按手机键盘上的麦克风，就能用说的。</p>':btn('aimic',IC.mic+'<span>按一下，开口说</span>','rec'))+
    '<div class="type"><input id="ti" lang="en" aria-label="你的回答" placeholder="在这里说或打字" autocapitalize="off" autocomplete="off">'+btn('aisend','送出')+'</div><p class="q">卡住了？</p><div class="row">'+btn('aihelp','他说什么','',1)+btn('aihelp','我可以怎么说','',2)+btn('aislow','慢慢再听')+'</div>'+btn('aiend','结束对话','txt');}
-function aiAsk(){var me=ai;ai.busy=1;aiDraw();$('tc').innerHTML='';aiCall(aiSys(ai.s),ai.m,function(t){if(ai!==me)return;ai.busy=0;var done=/\[DONE\]/i.test(t);t=t.replace(/\[DONE\]/ig,'').replace(/^["“]|["”]$/g,'').trim()||'Goodbye!';ai.m.push({role:'assistant',content:t});aiDraw();speak('en-US',t,{v:1});if(done||ai.n>=10)aiFinish(done);else aiCtl('');},
+function aiAsk(){var me=ai;ai.busy=1;aiDraw();$('tc').innerHTML='';aiCall(aiSys(ai.s),ai.m,function(t){if(ai!==me)return;ai.busy=0;var done=/\[DONE\]/i.test(t);t=t.replace(/\[DONE\]/ig,'').replace(/^["“]|["”]$/g,'').trim()||'Goodbye!';ai.m.push({role:'assistant',content:t});aiDraw();speak(ai.s.l||'en-US',t,{v:1});if(done||ai.n>=10)aiFinish(done);else aiCtl('');},
    function(e){if(ai!==me)return;ai.busy=0;aiDraw();$('tc').innerHTML='<p class="fb bad">'+esc(e)+'</p>'+btn('airetry','再试一次','wide')+(cur?btn('next','先跳过','txt'):'');});}
 function aiSay(t){t=String(t||'').trim();if(!ai||ai.busy||ai.over||!t)return;ai.n++;ai.m.push({role:'user',content:t.slice(0,300)});aiAsk();}
 function aiFinish(done){var me=ai;ai.over=1;if(!ai.n){$('tc').innerHTML='';if(cur)nextBtn();else go('talk');return;}
   $('tc').innerHTML='<p class="note" role="status">正在整理这次的练习…</p>';if(cur)nextBtn();
-  aiCall('You are a kind English coach for a Chinese-speaking beginner. Read the dialogue. Reply ONLY with JSON: {"good":"the learner\'s best sentence, exactly as said","better":"one natural American English sentence the learner could say next time","bzh":"Simplified Chinese meaning of better","why":"encouraging reason in Simplified Chinese, under 40 characters"}',[{role:'user',content:ai.m.slice(1).map(function(m){return (m.role==='user'?'Learner: ':'Partner: ')+m.content;}).join('\n')}],function(t){if(ai!==me||!$('tc'))return;var j=null,k=t.match(/\{[\s\S]*\}/);try{j=JSON.parse(k[0]);}catch(e){}
+  aiCall('You are a kind '+COURSE[ai.s.l||'en-US'].ai+' coach for a Chinese-speaking beginner. Read the dialogue. Reply ONLY with JSON: {"good":"the learner\'s best sentence, exactly as said","better":"one natural '+COURSE[ai.s.l||'en-US'].ai+' sentence the learner could say next time","rom":"'+((ai.s.l||'en-US')==='en-US'?'leave empty':'romanization of better')+'","bzh":"Simplified Chinese meaning of better","why":"encouraging reason in Simplified Chinese, under 40 characters"}',[{role:'user',content:ai.m.slice(1).map(function(m){return (m.role==='user'?'Learner: ':'Partner: ')+m.content;}).join('\n')}],function(t){if(ai!==me||!$('tc'))return;var j=null,k=t.match(/\{[\s\S]*\}/);try{j=JSON.parse(k[0]);}catch(e){}
     if(!j||!j.better)return void($('tc').innerHTML='<div class="card"><h2>'+(done?'任务完成':'练习结束')+'</h2><p>你开口说了 '+me.n+' 次。</p></div>');
-    var l=['en-US',String(j.better),String(j.bzh||'')];rate(l,false);$('tc').innerHTML='<div class="card" role="status"><h2>'+(done?'任务完成':'练习结束')+'</h2><p class="note">说得好的一句</p><p><b>'+esc(j.good)+'</b></p><p class="note">下次可以这样说</p>'+lineRow(l)+'<p>'+esc(j.why||'')+'</p><p class="note">这一句已放进复习。</p></div>';},
+    var l=[me.s.l||'en-US',String(j.better),String(j.bzh||''),(me.s.l||'en-US')==='en-US'?'':String(j.rom||'')];rate(l,false);$('tc').innerHTML='<div class="card" role="status"><h2>'+(done?'任务完成':'练习结束')+'</h2><p class="note">说得好的一句</p><p><b>'+esc(j.good)+'</b></p><p class="note">下次可以这样说</p>'+lineRow(l)+'<p>'+esc(j.why||'')+'</p><p class="note">这一句已放进复习。</p></div>';},
    function(){if(ai===me&&$('tc'))$('tc').innerHTML='<div class="card"><h2>练习结束</h2><p>你开口说了 '+me.n+' 次，做得很好。</p></div>';});}
-function aiHelp(v){var me=ai,last=ai.m[ai.m.length-1].content;aiCtl('正在查…');aiCall(+v===1?'Translate this English sentence into natural Simplified Chinese. Output only the translation.':'The learner is a beginner. Their task: '+ai.s.k+'. Give ONE short, simple English reply they could say, then a line break, then its Simplified Chinese meaning. Output only these two lines.',[{role:'user',content:last}],function(t){if(ai===me)aiCtl(esc(t).replace(/\n+/g,'<br>'));},function(e){if(ai===me)aiCtl(esc(e));});}
-function listen(ok,sel,fail){if(sr){try{sr.stop();}catch(e){}return;}hush();try{sr=new SR();}catch(e2){srBad=true;return fail('');}
-  sr.lang='en-US';sr.interimResults=false;var got=false,me=sr;function live(){return (ai||tk)&&sr===me;}
+function aiHelp(v){var me=ai,last=ai.m[ai.m.length-1].content;aiCtl('正在查…');aiCall(+v===1?((ai.s.l||'en-US')==='en-US'?'':'First write the romanization of the sentence, then a line break. ')+'Translate this '+COURSE[ai.s.l||'en-US'].ai+' sentence into natural Simplified Chinese. Output nothing else.':'The learner is a beginner. Their task: '+ai.s.k+'. Give ONE short, simple '+COURSE[ai.s.l||'en-US'].ai+' reply they could say, then a line break'+((ai.s.l||'en-US')==='en-US'?'':', then its romanization, then a line break')+', then its Simplified Chinese meaning. Output only these lines.',[{role:'user',content:last}],function(t){if(ai===me)aiCtl(esc(t).replace(/\n+/g,'<br>'));},function(e){if(ai===me)aiCtl(esc(e));});}
+function listen(ok,sel,fail,lang){if(sr){try{sr.stop();}catch(e){}return;}hush();try{sr=new SR();}catch(e2){srBad=true;return fail('');}
+  sr.lang=lang||'en-US';sr.interimResults=false;var got=false,me=sr;function live(){return sr===me;}
   sr.onresult=function(e){if(!live())return;got=true;sr=null;ok(e.results[0][0].transcript);};
   sr.onerror=function(e){if(!live())return;sr=null;got=true;if(/not-allowed|service|audio-capture|network|language/.test(e.error)){srBad=true;toast('这里不能语音辨识，已换成其他方式');fail('');}else fail('没听清楚，请再说一次。');};
   sr.onend=function(){if(!live())return;sr=null;if(!got)fail('没听清楚，请再说一次。');};
@@ -269,24 +298,24 @@ function listen(ok,sel,fail){if(sr){try{sr.stop();}catch(e){}return;}hush();try{
 function vTalk(){function it(i){var d=TALKS[i];return btn('talk','<b>'+esc(d.title)+'</b><small>'+esc(d.goal)+'</small>','',i);}
   function grp(t,ids){return '<details class="unit"><summary><b>'+esc(t)+'</b><small>'+ids.length+' 个任务</small></summary><div class="opts">'+ids.map(it).join('')+'</div></details>';}
   function ids(a){return a.filter(function(l){return TALKS[l.id];}).map(function(l){return l.id;});}
-  paint('<div class="pad"><h1>对话</h1><p>每次对话都有一个任务。把事情办成就过关，文法小错不挡关。</p>'+btn('airand',IC.mic+'<span>和 AI 自由练</span>','big')+'<p class="note">'+(cloud?'今天还可以用 AI '+aiLeft()+' 次。':'AI 对话要在正式网址上才能使用；下面的任务对话现在就能练。')+'</p>'+
-   '<div class="opts">'+['rescue','coffee1','coffee2'].map(it).join('')+'</div>'+UNITS.slice(1).map(function(u){return grp(u[2],ids(MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];})));}).join('')+grp('选修：信仰对话',ids(ELEC))+'</div>');}
+  paint('<div class="pad"><h1>'+CO.n+'对话</h1><p>每次对话都有一个任务。把事情办成就过关，文法小错不挡关。</p>'+btn('airand',IC.mic+'<span>和 AI 自由练</span>','big')+'<p class="note">'+(cloud?'今天还可以用 AI '+aiLeft()+' 次。':'AI 对话要在正式网址上才能使用；下面的任务对话现在就能练。')+'</p>'+
+   '<div class="opts">'+(S.course==='en-US'?['rescue','coffee1','coffee2'].map(it).join(''):'')+'</div>'+UN.slice(1).map(function(u){return grp(u[2],ids(MAIN.filter(function(l){return l.day>=u[0]&&l.day<=u[1];})));}).join('')+(S.course==='en-US'?grp('选修：信仰对话',ids(ELEC)):'')+'</div>');}
 function vReview(){if(rv&&rv.i<rv.a.length){said=[];var c=rv.a[rv.i],l=c.l;return paint('<div class="pad"><p class="note">'+(rv.i+1)+'／'+rv.a.length+'</p><h1>用'+LANG[l[0]]+'怎么说？</h1><p class="huge">'+esc(l[2])+'</p>'+(rv.o?reveal(l)+'<div class="row">'+btn('rrate','还要再练','',0)+btn('rrate','想起来了','big2',1)+'</div>':btn('rflip','翻开答案','big'))+'</div>');}
   var n=dueList().length,all=dueList(1).length,k=0,x;for(x in S.cards)k++;
   paint('<div class="pad"><h1>复习</h1>'+(rv?'<p class="fb good">这一轮完成了。</p>':'')+(n?'<p>今天有 '+n+' 句该复习，大约 '+Math.max(1,Math.ceil(n/3))+' 分钟。</p>'+btn('rgo','开始复习','big',0):all?'<p>今天没有到期的句子。想多练，可以提前复习。</p>'+btn('rgo','提前复习','big',1):'<p>上完第一课，学过的句子会自动排到这里，在快忘记的时候提醒你。</p>'+btn('home','去上课','big'))+(k?'<p class="note">已收进 '+k+' 句。</p>':'')+'</div>');rv=null;}
 function keyPct(k){var a=0,d=0;MAIN.forEach(function(L){L.steps.forEach(function(s,i){if(s.k===k){a++;if(S.done[L.id]&&S.done[L.id][i])d++;}});});return Math.round(d/a*100);}
-function vMap(){said=[];paint('<div class="pad"><h1>语言地图</h1><p>每种语言都要回答这七个问题，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已练习">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韩文</dt><dd>'+k.ko+'</dd></dl></details>';}).join('')+'<h2>十二个句型</h2><p>换掉一个词，就多一句话。</p>'+PATTERNS.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow(['en-US',p[1],p[2]]);}).join('')+'</div>');}
-function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos','救急卡：30 句','wide sos')+
+function vMap(){said=[];paint('<div class="pad"><h1>语言地图</h1><p>每种语言都要回答这七个问题，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已练习">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韩文</dt><dd>'+k.ko+'</dd></dl></details>';}).join('')+'<h2>'+CO.n+'十二个句型</h2><p>换掉一个词，就多一句话。</p>'+CO.pat.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow([S.course,p[1],p[2]]);}).join('')+'</div>');}
+function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos',CO.n+'救急卡：'+CO.sos.length+' 句','wide sos')+
  '<h2>字的大小</h2><div class="seg">'+[[18,'标准'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
- '<h2>听见自己的进步</h2><p>现在录一次，60 天后再录一次。请用英文说：你是谁、你喜欢什么、你今天做了什么。不会说也没关系，说多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
+ '<h2>听见自己的进步</h2><p>现在录一次，学完课程再录一次。请用你正在学的语言说：你是谁、你喜欢什么、你今天做了什么。不会说也没关系，说多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
  '<h2>测试这支手机</h2><p>检查录音、语音辨识和朗读能不能用。</p>'+btn('test','开始测试','wide')+'<div id="ts" role="status"></div>'+
- '<h2>换手机或备份</h2><p>把进度码拷贝起来，贴到新手机就能接着学。录音不会包含在内。</p><div class="row">'+btn('bk','拷贝进度码')+btn('rs','粘贴进度码')+'</div><div id="bx"></div><h2>使用说明</h2><ol class="how"><li>每天打开「今天」，按黄色按钮开始。</li><li>跟着「想、听、讲、看、行」五步走，做完按「下一步」。</li><li>听不清楚，按「慢慢听」。想不起来，按「翻开答案」。</li><li>对话卡住，按「什么意思」「第一个词」或「整句」。</li><li>时间不够，选「今天只有 10 分钟」。中途离开也会记得位置。</li><li>「复习」会在你快忘记时，把句子拿回来。</li></ol><h2>我的数据</h2><p>进度与录音只存在这支手机，不会上传。使用语音辨识时，声音会交由手机或浏览器的语音服务处理。使用 AI 对话时，你说的文本会送到 AI 服务产生回答。</p><div id="wp">'+btn('wipe','删除全部数据','wide')+'</div>'+
+ '<h2>换手机或备份</h2><p>把进度码拷贝起来，贴到新手机就能接着学。录音不会包含在内。</p><div class="row">'+btn('bk','拷贝进度码')+btn('rs','粘贴进度码')+'</div><div id="bx"></div><h2>使用说明</h2><p><a class="abtn" href="manual.html">打开图文使用说明</a></p><h2>我的数据</h2><p>进度与录音只存在这支手机，不会上传。使用语音辨识时，声音会交由手机或浏览器的语音服务处理。使用 AI 对话时，你说的文本会送到 AI 服务产生回答。</p><div id="wp">'+btn('wipe','删除全部数据','wide')+'</div>'+
  '<p class="note">语言学习通 '+VER+'<br>貴格會新埔教會・國度321空中团契</p></div>');drawBA();}
 var baRec=null;
-function drawBA(){db(function(d){var h=function(m){if(!$('ba'))return;$('ba').innerHTML=[['a','现在的我'],['b','60 天后的我']].map(function(x){return '<div class="line"><div><b>'+x[1]+'</b><span>'+(baRec===x[0]?'录音中…':m[x[0]]?'已录好':'还没录')+'</span></div>'+(m[x[0]]&&!baRec?btn('baplay','听','',x[0]):'')+(baRec===x[0]?btn('bastop','停止','rec on',x[0]):baRec?'':btn('barec',m[x[0]]?'重录':'录音','',x[0]))+'</div>';}).join('');};
+function drawBA(){db(function(d){var h=function(m){if(!$('ba'))return;$('ba').innerHTML=[['a','现在的我'],['b','学完以后的我']].map(function(x){return '<div class="line"><div><b>'+x[1]+'</b><span>'+(baRec===x[0]?'录音中…':m[x[0]]?'已录好':'还没录')+'</span></div>'+(m[x[0]]&&!baRec?btn('baplay','听','',x[0]):'')+(baRec===x[0]?btn('bastop','停止','rec on',x[0]):baRec?'':btn('barec',m[x[0]]?'重录':'录音','',x[0]))+'</div>';}).join('');};
   if(!d)return h({});var m={},t=d.transaction('rec').objectStore('rec'),q=t.get('a'),r=t.get('b');r.onsuccess=function(){m.a=q.result;m.b=r.result;drawBA.m=m;h(m);};});}
-function vSos(){said=[];paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>救急卡</h1><p>点喇叭，手机替你说。也可以直接把字给对方看。</p>'+SOS.map(function(s){return lineRow(['en-US',s[0],s[1]]);}).join('')+'</div>');}
-function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>'+r+'</b></li>');if($('ts'))T.innerHTML='<ul>'+out.join('')+'</ul>'+(out.length>6?'<p class="note">把这个画面截屏传给开发者，就能判断要不要调整录音方式。</p>':'');}
+function vSos(){said=[];paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>救急卡</h1><p>点喇叭，手机替你说。也可以直接把字给对方看。</p>'+CO.sos.map(function(s){return lineRow([S.course,s[0],s[1]]);}).join('')+'</div>');}
+function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>'+r+'</b></li>');if($('ts'))T.innerHTML='<ul>'+out.join('')+'</ul>'+(out.length>8?'<p class="note">把这个画面截屏传给开发者，就能判断要不要调整录音方式。</p>':'');}
   var ua=navigator.userAgent;put('手机',/iPhone|iPad/.test(ua)?'iPhone／iPad':/Android/.test(ua)?'Android':'电脑');
   put('从主画面打开',(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))?'是':'否');
   put('语音辨识',SR?'浏览器有提供，请到对话中实测':'没有');
@@ -294,6 +323,7 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
   function micT(){if(!canRec())return put('录音','不能使用。'+micWhy('no'));
     recStart(function(){put('麦克风','可以，录音 2 秒中，请说话');setTimeout(function(){recStop(function(b){put('录音档',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB');setTimeout(function(){playUrl(URL.createObjectURL(b),1,function(){put('播放录音','完成。有听到自己的声音吗？');},function(e){put('播放录音','失败：'+e);});},400);});},2000);},function(e){put('麦克风','不能使用（'+e+'）。'+micWhy(e));});}
   if(!cloud){put('云端真人语音','这个画面没有。请打开 '+WEB);return micT();}
+  [['ja-JP','こんにちは。'],['ko-KR','안녕하세요.']].forEach(function(x){post({voice:VO[x[0]][0],rate:'+0%',sil:140,silc:140,sile:260,text:x[1]},function(b){put('云端'+LANG[x[0]]+'语音','收到 '+Math.round(b.size/1024)+' KB');},function(){put('云端'+LANG[x[0]]+'语音','失败（'+lastErr+'）');});});
   var t0=Date.now();post({voice:VO['en-US'][0],rate:'+0%',sil:140,silc:140,sile:260,text:'Hello! Your speaker is working.'},function(b){put('云端真人语音','收到 '+Math.round(b.size/1024)+' KB，用了 '+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放语音','完成。有听到英文吗？');micT();},function(e){put('播放语音','失败：'+e);micT();});},function(){put('云端真人语音','失败（'+lastErr+'）');micT();});}
 var upd=0;
 function go(t){if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
@@ -308,10 +338,12 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'next':next();break;
  case 'back':cur.i--;step();break;
  case 'play':speak(said[v][0],said[v][1],said[v][2]);break;
- case 'ans':var ok=s._o[v]===s.o[0],f=$('fb');el.className=ok?'good':'bad';f.className='fb '+(ok?'good':'bad');f.textContent=ok?'答对了。'+s.w:'不是这个，再试一次。';if(!ok)el.disabled=true;else{Array.prototype.forEach.call(V.querySelectorAll('[data-a=ans]'),function(b){b.disabled=true;});nextBtn();}break;
+ case 'ans':var ok=s._o[v]===s.o[0],f=$('fb');el.className=ok?'good':'bad';f.className='fb '+(ok?'good':'bad');f.textContent=ok?'答对了。'+s.w+(s.rr?'　读音：'+s.rr:''):'不是这个，再试一次。';if(!ok)el.disabled=true;else{Array.prototype.forEach.call(V.querySelectorAll('[data-a=ans]'),function(b){b.disabled=true;});nextBtn();}break;
  case 'flip':$('rv').innerHTML=reveal(s.l);speak(s.l[0],s.l[1]);foot(btn('rate','还要再练','',0)+btn('rate','想起来了','big',1));break;
  case 'rate':case 'sayok':rate(s.l,+v);next();break;
  case 'rec':$('rc').innerHTML='<p class="note" role="status">请在手机跳出的窗口按「允许」…</p>';recStart(function(){recUi.no=0;recUi(1);},function(n){recUi.no=n||'x';recUi();});break;
+ case 'hark':hark(s.l);break;
+ case 'course':setCourse(v);save();vToday();break;
  case 'recstop':recStop(function(b){myUrl=URL.createObjectURL(b);recUi();setTimeout(function(){if(myUrl)playUrl(myUrl,1,null,function(){toast('录好了，请按下面的播放键听。');});},350);});break;
  case 'pick':s._p.push(+v);drawOrder(s);break;
  case 'unpick':s._p.splice(s._p.indexOf(+v),1);foot('');drawOrder(s);break;
@@ -324,24 +356,24 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'tstart':talkStart();break;
  case 'tagain':var id=tk.id;if(cur)step();else on('talk',id);break;
  case 'tmic':mic();break;
- case 'tdone':var sl=slot();ctl('<p class="q">你刚才说的是哪一句？</p><div class="opts">'+shuffle(sl.ch).map(function(c){return btn('tsay',esc(c),'',c);}).join('')+'</div>');break;
+ case 'tdone':var sl=slot();ctl('<p class="q">你刚才说的是哪一句？</p><div class="opts">'+shuffle(sl.ch).map(function(c){return btn('tsay',tx(c),'',c);}).join('')+'</div>');break;
  case 'tsay':hear(v);break;
  case 'tsend':hear($('ti').value);break;
- case 'tslow':if(tk.ask[0])speak('en-US',tk.ask[0],{slow:1,v:tk.d.voice});break;
- case 'hint':var q=slot();if(+v===1)ctl('<p class="card">'+(tk.ask[0]?'他说：'+esc(tk.ask[1])+'<br>':'')+'你可以说：'+esc(q.hint||q.zh)+'</p>');else ctl('<p class="card" lang="en">'+esc(+v===2?q.first:q.full)+'</p>');if(!tk.used[q.id]){tk.used[q.id]=1;tk.hint++;}if(+v===3)speak('en-US',q.full);break;
+ case 'tslow':if(tk.ask[0])speak(tk.d.l||'en-US',tk.ask[0],{slow:1,v:tk.d.voice});break;
+ case 'hint':var q=slot();if(+v===1)ctl('<p class="card">'+(tk.ask[0]?'他说：'+esc(tk.ask[1])+'<br>':'')+'你可以说：'+esc(q.hint||q.zh)+'</p>');else ctl('<p class="card">'+(+v===2?esc(q.first):tx(q.full))+'</p>');if(!tk.used[q.id]){tk.used[q.id]=1;tk.hint++;}if(+v===3)speak(tk.d.l||'en-US',q.full);break;
  case 'exre':examInit(s);break;
  case 'exans':if(ex.done)break;ex.done=1;var c=ex.q[ex.i],good=ex.o[v]===c;if(good)ex.ok++;else rate(c,false);el.className=good?'good':'bad';$('fb').className='fb '+(good?'good':'bad');$('fb').textContent=(good?'答对了：':'这句是：')+c[1].replace(/’/g,"'")+'　'+c[2];el.parentNode.insertAdjacentHTML('afterend',btn('exnext',ex.i===9?'看成绩':'下一题','big'));break;
  case 'exnext':ex.i++;examShow();break;
  case 'aistart':case 'airetry':aiAsk();break;
- case 'aimic':listen(aiSay,'[data-a=aimic]',function(m){aiCtl(m);});break;
+ case 'aimic':listen(aiSay,'[data-a=aimic]',function(m){aiCtl(m);},ai.s.l);break;
  case 'aisend':aiSay($('ti').value);break;
- case 'aislow':var lm=ai.m[ai.m.length-1];speak('en-US',lm.content,{slow:1,v:1});break;
+ case 'aislow':var lm=ai.m[ai.m.length-1];speak(ai.s.l||'en-US',lm.content,{slow:1,v:1});break;
  case 'aihelp':aiHelp(v);break;
  case 'aiend':aiFinish(false);break;
- case 'airand':if(!cloud){toast('AI 对话要在正式网址上才能使用');break;}var dn=MAIN.filter(function(l){return S.fin[l.id]&&l.steps.some(function(q){return q.t==='ai';});});if(!dn.length)dn=[lessonBy('e14')];var pl=shuffle(dn)[0].steps.filter(function(q){return q.t==='ai';})[0];document.body.className='in';paint('<header class="bar">'+btn('tab','离开','txt','talk')+'</header><article class="step">'+aiHtml(pl.s)+'</article><footer id="ft" class="foot"></footer>');break;
+ case 'airand':if(!cloud){toast('AI 对话要在正式网址上才能使用');break;}var dn=MAIN.filter(function(l){return S.fin[l.id]&&l.steps.some(function(q){return q.t==='ai';});});if(!dn.length)dn=[lessonBy(S.course==='ja-JP'?'j12':S.course==='ko-KR'?'k12':'e14')];var pl=shuffle(dn)[0].steps.filter(function(q){return q.t==='ai';})[0];document.body.className='in';paint('<header class="bar">'+btn('tab','离开','txt','talk')+'</header><article class="step">'+aiHtml(pl.s)+'</article><footer id="ft" class="foot"></footer>');break;
  case 'bk':var bc=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('bx').innerHTML='<label>进度码<input id="bi" readonly value="'+bc+'"></label>';$('bi').select();try{navigator.clipboard.writeText(bc).then(function(){toast('已拷贝进度码');},function(){toast('请长按进度码拷贝');});}catch(e){toast('请长按进度码拷贝');}break;
  case 'rs':$('bx').innerHTML='<label>把进度码贴在这里<input id="bi"></label><p class="note">这支手机现在的进度会被取代。</p>'+btn('rs2','用这个进度','wide');break;
- case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;save();font();go('today');toast('进度已还原');}catch(e){toast('进度码不完整，请重新拷贝');}break;
+ case 'rs2':try{var nw=JSON.parse(decodeURIComponent(escape(atob($('bi').value.trim()))));if(!nw||typeof nw.fin!=='object'||typeof nw.cards!=='object')throw 0;S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};for(var z in S)if(z in nw)S[z]=nw[z];S.fs=+S.fs||20;setCourse(S.course);save();font();go('today');toast('进度已还原');}catch(e){toast('进度码不完整，请重新拷贝');}break;
  case 'rgo':rv={a:dueList(+v),i:0,o:0};vReview();break;
  case 'rflip':rv.o=1;vReview();speak(rv.a[rv.i].l[0],rv.a[rv.i].l[1]);break;
  case 'rrate':rate(rv.a[rv.i].l,+v);rv.i++;rv.o=0;vReview();break;
@@ -352,7 +384,7 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'bastop':recStop(function(b){baRec=null;db(function(d){if(!d)return toast('这里不能保存录音');var x=d.transaction('rec','readwrite');x.objectStore('rec').put(b,v);x.oncomplete=drawBA;});});break;
  case 'baplay':hush();$('bamsg').innerHTML='<audio controls playsinline src="'+URL.createObjectURL(drawBA.m[v])+'"></audio>';var ba=$('bamsg').firstChild,bp=ba.play();if(bp&&bp['catch'])bp['catch'](function(){});break;
  case 'wipe':$('wp').innerHTML='<p><b>进度、复习和录音都会删除，无法复原。</b></p><div class="row">'+btn('tab','取消','big2','me')+btn('wipe2','确定删除')+'</div>';break;
- case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};font();go('today');toast('数据已删除');break;
+ case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};setCourse('en-US');font();go('today');toast('数据已删除');break;
 }}
 function font(){document.documentElement.style.fontSize=S.fs+'px';}
 document.addEventListener('click',function(e){var b=e.target;while(b&&b!==document&&!(b.getAttribute&&b.getAttribute('data-a')))b=b.parentNode;if(!b||b===document)return;unlock();on(b.getAttribute('data-a'),b.getAttribute('data-v'),b);});

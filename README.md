@@ -35,3 +35,5 @@ AI 對話沿用 `xiaozhi-proxy`，語音沿用 `azure-tts`，兩者只在 spch32
 - 簡體版共用根目錄的 `orig/`。看過的書卷存在瀏覽器快取 `ytbt-orig`；更新 `orig/` 時要改 `app.js` 的 `?v=`。
 
 資料來源與授權：Westminster Leningrad Codex（公有領域）；詞形分析 Open Scriptures Hebrew Bible（CC BY 4.0）；Nestle 1904 與詞形分析 biblicalhumanities.org（CC0）；Strong 字典 Open Scriptures（CC BY-SA）；和合本（公有領域）。
+
+跟讀（3.1.0）：`app.js` 的 `flStart`、`flSay`。慢速語音由雲端以 `rate:-30%` 合成（`SLOW`），不是把音檔拉長。

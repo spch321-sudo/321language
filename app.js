@@ -1,7 +1,7 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='3.0.1', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='3.1.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural']};
 /* 整句用更自然的 HD 真人級語音；單字、字母、相近音用標準語音，發音較穩定 */
@@ -122,17 +122,18 @@ function micWhy(n){if(!cloud||inApp())return '這個畫面不能用麥克風。�
 function hash(s){var h=5381,i;for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;}
 function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='arraybuffer';x.timeout=10000;x.setRequestHeader('Content-Type','application/json');
   x.onload=function(){if(x.status===200&&x.response&&x.response.byteLength>128)ok(new Blob([x.response],{type:'audio/mpeg'}));else{lastErr='雲端 '+x.status;bad(x.status);}};x.onerror=function(){lastErr='連不上雲端語音';bad();};x.ontimeout=function(){lastErr='雲端語音逾時';bad();};x.send(JSON.stringify(body));}
-function body(v,t){return {voice:v,rate:'+0%',sil:140,silc:140,sile:260,text:t};}
+function body(v,t,sp){return {voice:v,rate:sp||'+0%',sil:140,silc:140,sile:260,text:t};}
 /* 順序：手機裡存過的 → HD 語音 → 標準語音 → 再試一次標準語音 */
 var wait={};
-function getAudio(lang,text,vi,ok,bad){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),key=(hd||std)+'|'+text;
+var SLOW='-30%';
+function getAudio(lang,text,vi,ok,bad,sp){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),tx0=sp?sp+'|'+text:text,key=(hd||std)+'|'+tx0;
   if(mem[key])return ok(mem[key]);if(!cloud)return bad();
   if(wait[key]){wait[key].push([ok,bad]);return;}wait[key]=[[ok,bad]];
   function url(k){return location.origin+'/__ytbt/'+hash(k);}
   function end(b){var w=wait[key];delete wait[key];if(b)mem[key]=URL.createObjectURL(b);w.forEach(function(f){if(b)f[0](mem[key]);else f[1]();});}
   function got(k){return function(b){try{if(window.caches)caches.open('ytbt-audio').then(function(c){return c.put(url(k),new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));})['catch'](function(){});}catch(e){}end(b);};}
-  function low(n){post(body(std,text),got(std+'|'+text),function(){if(n)setTimeout(function(){low(n-1);},500);else end(null);});}
-  function net(){if(hd)post(body(hd,text),got(key),function(st){if(st>=400&&st<500&&st!==429)hdOff[lang]=1;low(1);});else low(1);}
+  function low(n){post(body(std,text,sp),got(std+'|'+tx0),function(){if(n)setTimeout(function(){low(n-1);},500);else end(null);});}
+  function net(){if(hd)post(body(hd,text,sp),got(key),function(st){if(st>=400&&st<500&&st!==429)hdOff[lang]=1;low(1);});else low(1);}
   var went=false;function once(){if(!went){went=true;net();}}
   if(window.caches){setTimeout(once,1500);caches.open('ytbt-audio').then(function(c){return c.match(url(key));}).then(function(r){if(!r)return once();return r.arrayBuffer().then(function(b){if(!went){went=true;end(new Blob([b],{type:'audio/mpeg'}));}});})['catch'](once);}
   else once();}
@@ -143,13 +144,13 @@ function stepLines(s){var a=[];function p(l,v){if(l&&l[1]&&VO[l[0]])a.push([l[0]
   if(s.t==='dialog')s.d.forEach(function(d){p([s.l||'en-US',d[1]],d[0]==='你'?0:(s.v||1));});
   return a;}
 function preload(st,i){if(!cloud||(navigator.connection&&navigator.connection.saveData))return;pre=[];st.slice(i,i+4).forEach(function(s){pre=pre.concat(stepLines(s));});if(!preOn)preGo();}
-function preGo(){var l=pre.shift();if(!l){preOn=0;return;}preOn=1;getAudio(l[0],l[1],l[2],function(){setTimeout(preGo,30);},function(){pre=[];preOn=0;});}
+function preGo(){var l=pre.shift();if(!l){preOn=0;return;}preOn=1;getAudio(l[0],l[1],l[2],function(){setTimeout(preGo,30);},function(){pre=[];preOn=0;},l[3]);}
 function pickVoice(lang,vi){var a=[],i,vs=window.speechSynthesis?speechSynthesis.getVoices():[];
   for(i=0;i<vs.length;i++)if(vs[i].lang.replace('_','-').toLowerCase()===lang.toLowerCase())a.push(vs[i]);
   if(!a.length)for(i=0;i<vs.length;i++)if(vs[i].lang.slice(0,2)===lang.slice(0,2))a.push(vs[i]);
   return a.length?a[(vi||0)%a.length]:null;}
 function hush(){gen++;try{au.onended=au.onerror=null;if(au.src.indexOf('data:')!==0)au.pause();}catch(e){}try{if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)&&unlock.n>1)speechSynthesis.cancel();unlock.n=2;}catch(e2){}}
-function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,rate=opt.slow?0.65:(opt.fast?1.25:1),ended=false;
+function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,sp=opt.slow&&cloud&&orOf(lang)?SLOW:'',rate=sp?1:opt.slow?0.65:(opt.fast?1.25:1),ended=false;
   function fin(){if(ended||g!==gen)return;ended=true;if(cb)cb();}
   function native(){if(g!==gen)return;
     if(cloud){toast(/NotAllowed/.test(lastErr)?'請按一下喇叭，就會唸給您聽。':navigator.onLine===false?'現在沒有網路。連上網路後，再按一次喇叭。':'真人語音暫時連不上'+(lastErr?'（'+lastErr+'）':'')+'，請再按一次喇叭。');ended=true;if(cb)cb(1);return;}
@@ -159,7 +160,7 @@ function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,rate=opt.slow?0.65
     var began=false;u.rate=rate*0.92;u.onstart=function(){began=true;};u.onend=function(){began=true;fin();};u.onerror=fin;speak.u=u;try{speechSynthesis.resume();}catch(e){}speechSynthesis.speak(u);
     setTimeout(function(){if(g===gen&&!began&&!speechSynthesis.speaking)toast('聲音沒有播出來'+(lastErr?'（'+lastErr+'）':'')+'。請把音量調大、關掉靜音，再按一次。');},3000);setTimeout(fin,3500+text.length*160);}
   lastErr='';var wt=setTimeout(function(){if(g===gen)toast('聲音載入中…');},900);
-  getAudio(lang,text,opt.v,function(url){clearTimeout(wt);if($('toast').textContent==='聲音載入中…')$('toast').className='';if(g===gen)playUrl(url,rate,fin,function(){if(g===gen)native();});},function(){clearTimeout(wt);native();});}
+  getAudio(lang,text,opt.v,function(url){clearTimeout(wt);if($('toast').textContent==='聲音載入中…')$('toast').className='';if(g===gen)playUrl(url,rate,fin,function(){if(g===gen)native();});},function(){clearTimeout(wt);native();},sp);}
 
 /* ---------- 錄音 ---------- */
 var rec=null, chunks=[], myUrl=null, stream=null;
@@ -219,7 +220,7 @@ function finish(){var L=cur.L;S.fin[L.id]=Date.now();S.pos[L.id]=0;save();
 var R={
  info:function(s){return '<h1>'+esc(s.h)+'</h1>'+s.p.map(function(p){return '<p>'+mixed(p)+'</p>';}).join('')+(s.tb?'<table class="tb">'+s.tb.map(function(r){var o=/[\u0370-\u05ff\u1f00-\u1fff]/.test(r[0]);return '<tr><th'+(o?' lang="'+s.l+'"':'')+'>'+esc(r[0])+'</th><td>'+mixed(r[1])+'</td></tr>';}).join('')+'</table>':'')+(s.lines||[]).map(lineRow).join('')+(s.zh?'<p class="card">'+esc(s.zh[1])+'<br><small>'+esc(s.zh[2])+'</small></p>':'');},
  abc:function(s){return '<h1>認識今天的字母</h1><p>按一個字母，聽它的名字。用手指在掌心寫三遍，會記得更牢。</p>'+abcRows(s.l,s.c);},
- orig:function(s){OCX={v:{l:orOf(s.l),ws:s.ws,ref:s.ref,zh:s.zh}};return '<h1>讀原文：'+esc(s.ref)+'</h1><p>先自己讀一遍。想不起來，就點那個字。</p>'+oVerse('v')+'<div class="row">'+playBtn([s.l,plainV(orOf(s.l),s.ws)],{},'聽整句','big2')+playBtn([s.l,plainV(orOf(s.l),s.ws)],{slow:1},'慢慢聽')+'</div><div id="op-v" aria-live="polite"></div><details class="unit"><summary><b>看和合本</b></summary><p>'+esc(s.zh)+'</p></details>';},
+ orig:function(s){OCX={v:{l:orOf(s.l),ws:s.ws,ref:s.ref,zh:s.zh}};return '<h1>讀原文：'+esc(s.ref)+'</h1><p>先自己讀一遍。想不起來，就點那個字。</p>'+oVerse('v')+'<div class="row">'+playBtn([s.l,plainV(orOf(s.l),s.ws)],{},'聽整句','big2')+playBtn([s.l,plainV(orOf(s.l),s.ws)],{slow:1},'慢慢聽')+btn('fl0','慢慢跟讀','','v')+'</div><div id="op-v" aria-live="polite"></div><details class="unit"><summary><b>看和合本</b></summary><p>'+esc(s.zh)+'</p></details>';},
  quiz:function(s){s._o=shuffle(s.o);return '<h1>'+mixed(s.q)+'</h1>'+(s.big?'<p class="huge" lang="'+s.l+'">'+esc(s.big)+'</p><p class="rom">'+esc(rom([s.l,s.big]))+'</p>':'')+(s.show?'<p class="show" lang="'+(s.l||'zh')+'">'+esc(s.show)+'</p>':'')+(s.sign?'<p class="sign" lang="'+(s.l||'zh')+'">'+esc(s.sign)+'</p>':'')+
    (s.read?'<div class="row">'+playBtn([s.l||'en-US',s.read],{},'唸給我聽')+'</div>':'')+(s.menu?'<div class="menu"><b>Menu</b>'+s.menu.map(function(m){return '<div><span>'+esc(m[0])+'</span><span>$'+m[1]+'</span></div>';}).join('')+'</div>':'')+
    (s.play?'<div class="row">'+playBtn(s.play,{v:s.play[2]||0},'播放','big2')+playBtn(s.play,{v:s.play[2]||0,slow:1},'慢慢聽')+'</div>':'')+
@@ -278,15 +279,42 @@ function getJ(f,ok,bad){if(BKC[f])return ok(BKC[f]);var u=OB+f+'.json?v=1';funct
 var RSTART={he:[['Gen',1],['Ps',23],['Ps',1],['Ps',121],['Jonah',1],['Ruth',1]],el:[['John',1],['1John',1],['Matt',5],['Matt',6],['Phil',2],['Mark',1]]};
 function books(l){return OBOOK.filter(function(b,i){return (i<39)===(l==='he');});}
 function bookOf(id){return OBOOK.filter(function(b){return b[0]===id;})[0];}
-function vRead(){said=[];var l=CO.or,p=(S.rd=S.rd||{})[l]||RSTART[l][0],b=bookOf(p[0]);
+function vRead(){flStop();said=[];var l=CO.or,p=(S.rd=S.rd||{})[l]||RSTART[l][0],b=bookOf(p[0]);
   paint('<div class="pad"><h1>'+CO.bible+'原文讀經</h1><p>點任何一個字，就看得到意思和文法。</p><div class="row pick"><label>書卷<select id="rb" data-r="b">'+books(l).map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>章<select id="rc2" data-r="c">'+Array.apply(null,Array(b[2])).map(function(_,i){return '<option'+(i+1===p[1]?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></label></div>'+
    '<div class="seg" role="group" aria-label="顯示方式">'+btn('ri','每個字附中文',S.ri?'on':'',1)+btn('ri','只看原文',S.ri?'':'on',0)+'</div>'+
    '<details class="unit"><summary><b>適合初學者的篇章</b></summary><div class="opts two">'+RSTART[l].map(function(x){return btn('rgo2',bookOf(x[0])[1]+' '+x[1],'',x.join(':'));}).join('')+'</div></details><div id="rch"><p class="note" role="status">經文載入中…</p></div></div>');
   var tk0=p.join();getJ('lex-'+l,function(j){LEX[l]=j;getJ(p[0],function(J){if(tab==='talk'&&CO.or===l&&(S.rd[l]||RSTART[l][0]).join()===tk0)drawCh(l,p,b,J[p[1]-1]);},rBad);},rBad);}
 function rBad(){if($('rch'))$('rch').innerHTML='<p class="fb bad">經文沒有載入。請檢查網路後再試一次。</p>'+btn('tab','再試一次','wide','talk');}
 function drawCh(l,p,b,C){OCX={};said=[];var LG=OL[l];$('rch').innerHTML='<h2>'+esc(b[1])+' 第 '+p[1]+' 章</h2>'+C.map(function(v){var k='r'+v[0],zh=SC?v[2]:v[1],ws=v[3]?v[3].split(l==='he'?'~':' '):[];OCX[k]={l:l,ws:ws,ref:b[1]+' '+p[1]+':'+v[0],zh:zh};
-    return '<section class="vs"><div class="vh"><b>'+v[0]+'</b>'+(ws.length?playBtn([LG,plainV(l,ws)],{},''):'')+'</div>'+(ws.length?oVerse(k):'<p class="note">這裡用的原文版本沒有單獨這一節。可能是古抄本沒有，或分節不同。</p>')+'<div id="op-'+k+'" aria-live="polite"></div><p class="vz">'+(zh?esc(zh):'（和合本把這一節併在前後節）')+'</p></section>';}).join('')+
+    return '<section class="vs"><div class="vh"><b>'+v[0]+'</b>'+(ws.length?playBtn([LG,plainV(l,ws)],{},'')+playBtn([LG,plainV(l,ws)],{slow:1},'慢慢聽')+btn('fl0','跟讀','',k):'')+'</div>'+(ws.length?oVerse(k):'<p class="note">這裡用的原文版本沒有單獨這一節。可能是古抄本沒有，或分節不同。</p>')+'<div id="op-'+k+'" aria-live="polite"></div><p class="vz">'+(zh?esc(zh):'（和合本把這一節併在前後節）')+'</p></section>';}).join('')+
    '<div class="row">'+(p[1]>1?btn('rgo2','上一章','',p[0]+':'+(p[1]-1)):'')+(p[1]<b[2]?btn('rgo2','下一章','big2',p[0]+':'+(p[1]+1)):'')+'</div><p class="note">'+(l==='he'?'希伯來文：Westminster Leningrad Codex。詞形分析：Open Scriptures Hebrew Bible（CC BY 4.0）。':'希臘文：Nestle 1904。詞形分析：U. Sandborg-Petersen、M. Robinson（CC0）。')+'字典編號：Strong。中文：和合本。</p>';}
+/* ---------- 跟讀：唸一個字，停一下讓人跟著讀，最後整節再唸一遍 ---------- */
+var fl=null,wl=null;
+function flGroups(k){var c=OCX[k],n=S.fn||1,a=[],g=[];c.ws.forEach(function(w,i){g.push(i);if(g.length>=n||/[,.;·]\|/.test(w)){a.push(g);g=[];}});if(g.length)a.push(g);return a;}
+function flText(k,g){var c=OCX[k];return g.map(function(i){return c.ws[i].split('|')[0].replace(/\//g,'').replace(/[,.;·]+$/,'');}).join(' ');}
+function flStart(k){if(!OCX[k])return;flStop();Array.prototype.forEach.call(V.querySelectorAll('[id^=op-]'),function(b){b.innerHTML='';});ocur=null;
+  fl={k:k,g:flGroups(k),i:0,ph:'hear'};var LG=OL[OCX[k].l];
+  if(cloud){pre=fl.g.map(function(g){return [LG,flText(k,g),0,SLOW];});pre.push([LG,plainV(OCX[k].l,OCX[k].ws),0,SLOW]);}
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){if(fl)wl=w;else w.release();},function(){});}catch(e){}
+  document.body.classList.add('fol');flSay();if(cloud&&!preOn)preGo();}
+function flStop(){if(!fl)return;clearTimeout(fl.t);fl=null;pre=[];hush();flMark(null);if(wl){try{wl.release();}catch(e){}wl=null;}document.body.classList.remove('fol');var b=$('flb');if(b)b.innerHTML='';}
+function flMark(g){Array.prototype.forEach.call(V.querySelectorAll('.ov .on'),function(b){b.className='';});if(!g)return;
+  var f=null;g.forEach(function(i){var b=V.querySelector('.ov [data-v="'+fl.k+':'+i+'"]');if(b){b.className='on';f=f||b;}});
+  if(f){var t=f.getBoundingClientRect(),h=$('flb').offsetHeight;if(t.top<110||t.bottom>window.innerHeight-h-30)window.scrollTo({top:Math.max(0,window.pageYOffset+t.top-150),behavior:'smooth'});}}
+function flDraw(){var c=OCX[fl.k],LG=OL[c.l],all=fl.i>=fl.g.length,g=fl.g[fl.i],h,q=fl.ph;
+  var st=fl.pause?'已暫停':q==='turn'?'換您讀':q==='done'?'這一節讀完了':all?'整節慢慢聽一遍':'先聽';
+  h='<p class="fs'+(q==='turn'&&!fl.pause?' me':'')+'" role="status">'+st+'<small>'+esc(c.ref)+(all?'':'　'+(fl.i+1)+'／'+fl.g.length)+'</small></p>';
+  if(!all)h+='<p class="fw"><b lang="'+LG+'">'+esc(flText(fl.k,g))+'</b><span>'+esc(ORIG.rom(c.l,flText(fl.k,g)))+'<br>'+esc(g.map(function(i){return ORIG.parse(c.l,c.ws[i],lexE(c.l)).g;}).join('　'))+'</span></p>';
+  if(q==='done'){var ks=Object.keys(OCX),nx=ks[ks.indexOf(fl.k)+1];h+='<div class="row">'+btn('flre','再跟讀一次')+(nx?btn('fl0','下一節','big2',nx):'')+btn('flx','結束')+'</div>';}
+  else h+='<div class="row">'+btn('flre2','再聽')+btn('flp',fl.pause?'繼續':'暫停','big2')+btn('flx','結束')+'</div>';
+  if(fl.pause||q==='done')h+='<div class="seg" role="group" aria-label="一次讀幾個字">'+[[1,'一次一個字'],[3,'一次三個字']].map(function(x){return btn('fln',x[1],(S.fn||1)===x[0]?'on':'',x[0]);}).join('')+'</div><div class="seg" role="group" aria-label="停頓長短">'+[[1,'停頓短一點'],[2,'停頓長一點']].map(function(x){return btn('flg',x[1],(S.fg||1)===x[0]?'on':'',x[0]);}).join('')+'</div>';
+  $('flb').innerHTML=h;}
+function flSay(){var me=fl,all=fl.i>=fl.g.length,c=OCX[fl.k],t=all?plainV(c.l,c.ws):flText(fl.k,fl.g[fl.i]);clearTimeout(fl.t);fl.pause=0;fl.ph='hear';flDraw();flMark(all?c.ws.map(function(_,i){return i;}):fl.g[fl.i]);
+  speak(OL[c.l],t,{slow:1},function(no){if(fl!==me||me.pause)return;if(no){me.pause=1;return flDraw();}
+    var d=au.duration;if(!(d>0&&d<120))d=t.length*0.12;me.ph='turn';flDraw();
+    me.t=setTimeout(function(){if(fl!==me||me.pause)return;if(all){me.ph='done';flDraw();flMark(null);}else{me.i++;flSay();}},(d*((S.fg||1)===2?2:1.2)+((S.fg||1)===2?1.6:0.7))*1000);});}
+function flPause(){if(!fl||fl.pause||fl.ph==='done')return;clearTimeout(fl.t);hush();fl.pause=1;flDraw();}
+document.addEventListener('visibilitychange',function(){if(document.hidden)flPause();});
 function wordsKnown(){var l=CO.or,n=0,c=0;OSPEC.forEach(function(x){if(x.l===l&&S.fin[CO.p+x.d])x.w.forEach(function(w){n++;c+=OW[l][w][2];});});return [n,Math.round(c/OTOT[l]*100)];}
 function recUi(st){var h;if(recUi.no)h='<div class="card"><p>'+micWhy(recUi.no)+'</p><p>現在可以先跟著示範大聲說三遍。</p>'+btn('rec','再試一次錄音')+'</div>';
   else if(st===1)h=btn('recstop',IC.mic+'<span>說完了，按這裡停止</span>','rec on');
@@ -412,17 +440,25 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
   function micT(){if(!canRec())return put('錄音','不能使用。'+micWhy('no'));
     recStart(function(){put('麥克風','可以，錄音 2 秒中，請說話');setTimeout(function(){recStop(function(b){put('錄音檔',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB');setTimeout(function(){playUrl(URL.createObjectURL(b),1,function(){put('播放錄音','完成。有聽到自己的聲音嗎？');},function(e){put('播放錄音','失敗：'+e);});},400);});},2000);},function(e){put('麥克風','不能使用（'+e+'）。'+micWhy(e));});}
   if(!cloud){put('雲端真人語音','這個畫面沒有。請打開 '+WEB);return micT();}
+  post(body(VO['he-IL'][0],'\u05e9\u05b8\u05c1\u05dc\u05d5\u05b9\u05dd',SLOW),function(b){put('慢速希伯來文',Math.round(b.size/1024)+' KB');},function(){put('慢速希伯來文','失敗（'+lastErr+'）');});
   var q=[['en-US','Hello! Your speaker is working.'],['ja-JP','はじめまして。よろしくお願いします。'],['ko-KR','안녕하세요. 만나서 반갑습니다.'],['he-IL','שָׁלוֹם'],['el-GR','Εἰρήνη ὑμῖν']],n=0;
   (function one(){var x=q[n++];if(!x)return micT();var t0=Date.now(),nm='真人語音・'+LANG[x[0]],v=hdVoice(x[0],x[1],0);
     function play(b,k){put(nm,k+'，'+Math.round(b.size/1024)+' KB，'+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放'+LANG[x[0]],'完成，有聽到嗎？');one();},function(e){put('播放'+LANG[x[0]],'失敗：'+e);one();});}
     function std(){post(body(VO[x[0]][0],x[1]),function(b){play(b,'標準');},function(){put(nm,'失敗（'+lastErr+'）');one();});}
     if(v)post(body(v,x[1]),function(b){play(b,'HD');},function(){put('HD '+LANG[x[0]],'不能用（'+lastErr+'），改用標準');std();});else std();})();}
 var upd=0;
-function go(t){if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
+function go(t){flStop();if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){if(b.getAttribute('data-v')===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 
 /* ---------- 事件 ---------- */
-function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
+function on(a,v,el){if(fl&&a.indexOf('fl')!==0)flStop();var s=cur&&cur.st[cur.i];switch(a){
+ case 'fl0':flStart(v);break;
+ case 'flx':flStop();break;
+ case 'flp':if(fl.pause)flSay();else flPause();break;
+ case 'flre2':flSay();break;
+ case 'flre':fl.i=0;fl.g=flGroups(fl.k);flSay();break;
+ case 'fln':S.fn=+v;save();var fd=fl.ph==='done',fw=fd?0:fl.i<fl.g.length?fl.g[fl.i][0]:-1;fl.g=flGroups(fl.k);if(!fd){if(fw<0)fl.i=fl.g.length;else fl.g.some(function(x,i){fl.i=i;return x.indexOf(fw)>=0;});}else fl.i=fl.g.length;flDraw();break;
+ case 'flg':S.fg=+v;save();flDraw();break;
  case 'tab':if(v!=='review'||tab!=='review')rv=null;go(v);break;
  case 'home':case 'quit':go('today');break;
  case 'len':if(S.short!==+v){S.short=+v;S.pos={};save();}vToday();break;

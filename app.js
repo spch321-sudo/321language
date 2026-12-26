@@ -1,9 +1,9 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='1.1.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='1.2.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
-var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'es-MX':['es-MX-DaliaNeural','es-MX-JorgeNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
+var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
 var $=function(i){return document.getElementById(i);}, V=$('v');
 var S={fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}}, tab='today', cur=null, rv=null, tk=null;
 try{var o=JSON.parse(localStorage.getItem('ytbt1')||'{}');for(var kk in o)S[kk]=o[kk];S.fs=+S.fs||20;}catch(e){}
@@ -91,7 +91,7 @@ function db(f){try{var r=indexedDB.open('ytbt',1);r.onupgradeneeded=function(){r
 
 /* ---------- 複習 ---------- */
 function rate(l,good){var k=l[0]+'|'+l[1],c=S.cards[k]||{l:l,b:-1};c.b=good?Math.min(c.b+1,GAP.length-1):0;c.due=today0()+(good?GAP[c.b]:1)*DAY;S.cards[k]=c;save();}
-function dueList(all){var a=[],k,n=today0();for(k in S.cards)if(all||S.cards[k].due<=n)a.push(S.cards[k]);a.sort(function(x,y){return x.due-y.due;});return a.slice(0,10);}
+function dueList(all){var a=[],k,n=today0();for(k in S.cards)if(!LANG[S.cards[k].l[0]])delete S.cards[k];else if(all||S.cards[k].due<=n)a.push(S.cards[k]);a.sort(function(x,y){return x.due-y.due;});return a.slice(0,10);}
 
 /* ---------- 共用畫面片段 ---------- */
 var IC={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -258,7 +258,7 @@ function vReview(){if(rv&&rv.i<rv.a.length){said=[];var c=rv.a[rv.i],l=c.l;retur
   var n=dueList().length,all=dueList(1).length,k=0,x;for(x in S.cards)k++;
   paint('<div class="pad"><h1>複習</h1>'+(rv?'<p class="fb good">這一輪完成了。</p>':'')+(n?'<p>今天有 '+n+' 句該複習，大約 '+Math.max(1,Math.ceil(n/3))+' 分鐘。</p>'+btn('rgo','開始複習','big',0):all?'<p>今天沒有到期的句子。想多練，可以提前複習。</p>'+btn('rgo','提前複習','big',1):'<p>上完第一課，學過的句子會自動排到這裡，在快忘記的時候提醒你。</p>'+btn('home','去上課','big'))+(k?'<p class="note">已收進 '+k+' 句。</p>':'')+'</div>');rv=null;}
 function keyPct(k){var a=0,d=0;MAIN.forEach(function(L){L.steps.forEach(function(s,i){if(s.k===k){a++;if(S.done[L.id]&&S.done[L.id][i])d++;}});});return Math.round(d/a*100);}
-function vMap(){said=[];paint('<div class="pad"><h1>語言地圖</h1><p>每種語言都要回答這七個問題，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已練習">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>西文</dt><dd>'+k.es+'</dd></dl></details>';}).join('')+'<h2>十二個句型</h2><p>換掉一個詞，就多一句話。</p>'+PATTERNS.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow(['en-US',p[1],p[2]]);}).join('')+'</div>');}
+function vMap(){said=[];paint('<div class="pad"><h1>語言地圖</h1><p>每種語言都要回答這七個問題，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已練習">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韓文</dt><dd>'+k.ko+'</dd></dl></details>';}).join('')+'<h2>十二個句型</h2><p>換掉一個詞，就多一句話。</p>'+PATTERNS.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow(['en-US',p[1],p[2]]);}).join('')+'</div>');}
 function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos','救急卡：30 句','wide sos')+
  '<h2>字的大小</h2><div class="seg">'+[[18,'標準'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
  '<h2>聽見自己的進步</h2><p>現在錄一次，60 天後再錄一次。請用英文說：你是誰、你喜歡什麼、你今天做了什麼。不會說也沒關係，說多少算多少。</p><div id="ba"></div>'+

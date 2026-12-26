@@ -23,7 +23,7 @@ LESSONS.push({id:'e28', day:28, title:'点一杯咖啡', task:'不看稿，买�
  {g:4,k:5,t:'talk',id:'coffee1'},
  {g:4,k:5,t:'talk',id:'coffee2'},
  {g:4,k:5,t:'ai',s:{t:'点一杯咖啡',k:'点一杯饮料，说明内用或外带，然后付钱',who:'咖啡店员',day:28,ph:['Can I get a small coffee, please?|','To go, please.|','Here you go. Thanks!|']}},
- {g:4,k:2,t:'info',x:1,h:'同一件事，别的语言怎么说',p:['只看位置，不必背。你会发现每种语言都有「咖啡」加「请」这两块。'],lines:[['ja-JP','コーヒーをください。','请给我咖啡。','kōhī o kudasai'],['es-MX','Un café, por favor.','一杯咖啡，谢谢。','oon kah-FEH, por fah-BOR']]}
+ {g:4,k:2,t:'info',x:1,h:'同一件事，别的语言怎么说',p:['只看位置，不必背。你会发现每种语言都有「咖啡」加「请」这两块。'],lines:[['ja-JP','コーヒーをください。','请给我咖啡。','kōhī o kudasai'],['ko-KR','커피 한 잔 주세요.','请给我一杯咖啡。','keo-pi han jan ju-se-yo']]}
 ]});
 /* 任务对话：slots 依序补齐；any=1 表示学员可以一次先说完；want 是任务要求 */
 var TALKS = {

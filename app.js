@@ -1,7 +1,7 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='1.2.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='1.2.1', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
 var $=function(i){return document.getElementById(i);}, V=$('v');
@@ -51,12 +51,26 @@ function today0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 
 /* ---------- 語音：先用雲端真人聲，失敗改用手機內建語音 ---------- */
 var au=new Audio(), gen=0, cloud=/^spch321-sudo\.github\.io$/.test(location.hostname), downUntil=0, mem={}, unlocked=false;
-function unlock(){if(unlocked)return;unlocked=true;
-  try{au.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';var p=au.play();if(p&&p['catch'])p['catch'](function(){});}catch(e){}
-  try{if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e2){}}
+/* iPhone：整個 App 只用一個 <audio>，要在手指點下的當下先成功播一次，之後程式才准播。
+   成功以前每次點按都再試，而且不可以自己把它暫停掉。 */
+var SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=', lastErr='';
+try{au.setAttribute('playsinline','');au.preload='auto';}catch(e){}
+function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
+function unlock(){if(unlocked||(!au.paused&&au.src.indexOf('data:')!==0))return;
+  try{au.src=SIL;var p=au.play();if(p&&p.then)p.then(function(){unlocked=true;},function(){});else unlocked=true;}catch(e){}
+  if(!unlock.n){unlock.n=1;try{if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e2){}}}
+function playUrl(url,rate,end,bad){session('playback');var done=false;function no(e){if(done)return;done=true;lastErr=(e&&e.name)||(au.error?'格式不支援 '+au.error.code:'播放失敗');if(lastErr==='AbortError')return;if(bad)bad(lastErr);}
+  au.onended=end||null;au.onerror=no;au.src=url;au.defaultPlaybackRate=au.playbackRate=rate||1;try{au.preservesPitch=true;}catch(e){}
+  var p=au.play();if(p&&p.then)p.then(function(){done=true;unlocked=true;},no);}
+var WEB='https://spch321-sudo.github.io/321language/';
+function inApp(){return /Line\/|FBAN|FBAV|Instagram|MicroMessenger|Messenger|Telegram|WhatsApp/i.test(navigator.userAgent||'');}
+function micWhy(n){if(!cloud||inApp())return '這個畫面不能用麥克風。請用 Safari 或 Chrome 打開：<br><b>'+WEB+'</b>';
+  if(/NotAllowed|Security/.test(n))return '麥克風還沒有允許。iPhone：請到「設定」→「App」→「Safari」→「麥克風」，選「允許」，再回來重新打開。';
+  if(/NotFound/.test(n))return '找不到麥克風。';if(/NotReadable|Abort/.test(n))return '麥克風正被其他 App 使用。請關掉通話或錄音，再試一次。';
+  return '這個瀏覽器不能錄音，請更新手機系統，或改用 Safari、Chrome 打開。';}
 function hash(s){var h=5381,i;for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;}
-function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='blob';x.timeout=15000;x.setRequestHeader('Content-Type','application/json');
-  x.onload=function(){if(x.status===200&&x.response&&x.response.size>200)ok(x.response);else bad();};x.onerror=x.ontimeout=bad;x.send(JSON.stringify(body));}
+function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='arraybuffer';x.timeout=10000;x.setRequestHeader('Content-Type','application/json');
+  x.onload=function(){if(x.status===200&&x.response&&x.response.byteLength>128)ok(new Blob([x.response],{type:'audio/mpeg'}));else{lastErr='雲端 '+x.status;bad();}};x.onerror=function(){lastErr='連不上雲端語音';bad();};x.ontimeout=function(){lastErr='雲端語音逾時';bad();};x.send(JSON.stringify(body));}
 function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],v=vs[(vi||0)%vs.length],key=v+'|'+text;
   if(mem[key])return ok(mem[key]);
   var url=location.origin+'/__ytbt/'+hash(key);
@@ -64,29 +78,32 @@ function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],v=vs[(vi||0)%vs.lengt
   function net(){if(!cloud||Date.now()<downUntil)return bad();
     var good=function(b){try{if(window.caches)caches.open('ytbt-audio').then(function(c){c.put(url,new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));});}catch(e){}keep(b);};
     post({voice:v,rate:'+0%',sil:140,silc:140,sile:260,text:text},good,function(){downUntil=Date.now()+20000;bad();});}
-  if(cloud&&window.caches)caches.open('ytbt-audio').then(function(c){return c.match(url);}).then(function(r){if(r)r.blob().then(keep);else net();})['catch'](net);
+  var went=false;function once(){if(!went){went=true;net();}}
+  if(cloud&&window.caches){setTimeout(once,1500);caches.open('ytbt-audio').then(function(c){return c.match(url);}).then(function(r){if(!r)return once();return r.arrayBuffer().then(function(b){if(!went){went=true;keep(new Blob([b],{type:'audio/mpeg'}));}});})['catch'](once);}
   else net();}
 function pickVoice(lang,vi){var a=[],i,vs=window.speechSynthesis?speechSynthesis.getVoices():[];
   for(i=0;i<vs.length;i++)if(vs[i].lang.replace('_','-').toLowerCase()===lang.toLowerCase())a.push(vs[i]);
   if(!a.length)for(i=0;i<vs.length;i++)if(vs[i].lang.slice(0,2)===lang.slice(0,2))a.push(vs[i]);
   return a.length?a[(vi||0)%a.length]:null;}
-function hush(){gen++;try{au.pause();}catch(e){}try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e2){}}
+function hush(){gen++;try{au.onended=au.onerror=null;if(au.src.indexOf('data:')!==0)au.pause();}catch(e){}try{if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)&&unlock.n>1)speechSynthesis.cancel();unlock.n=2;}catch(e2){}}
 function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,rate=opt.slow?0.65:(opt.fast?1.25:1),ended=false;
   function fin(){if(ended||g!==gen)return;ended=true;if(cb)cb();}
   function native(){if(g!==gen)return;if(!window.speechSynthesis){toast('這支手機沒有內建語音');return fin();}
     var u=new SpeechSynthesisUtterance(text.replace(/’/g,"'")),v=pickVoice(lang,opt.v);u.lang=lang;if(v)u.voice=v;
     else if(speechSynthesis.getVoices().length)toast('這支手機沒有「'+LANG[lang]+'」語音，請到手機設定下載');
-    u.rate=rate*0.92;u.onend=u.onerror=fin;speak.u=u;speechSynthesis.speak(u);setTimeout(fin,3500+text.length*160);}
-  getAudio(lang,text,opt.v,function(url){if(g!==gen)return;au.src=url;au.playbackRate=au.defaultPlaybackRate=rate;au.onended=fin;var p=au.play();if(p&&p['catch'])p['catch'](native);},native);}
+    var began=false;u.rate=rate*0.92;u.onstart=function(){began=true;};u.onend=function(){began=true;fin();};u.onerror=fin;speak.u=u;try{speechSynthesis.resume();}catch(e){}speechSynthesis.speak(u);
+    setTimeout(function(){if(g===gen&&!began&&!speechSynthesis.speaking)toast('聲音沒有播出來'+(lastErr?'（'+lastErr+'）':'')+'。請把音量調大、關掉靜音，再按一次。');},3000);setTimeout(fin,3500+text.length*160);}
+  lastErr='';var wt=setTimeout(function(){if(g===gen)toast('聲音載入中…');},900);
+  getAudio(lang,text,opt.v,function(url){clearTimeout(wt);if(g===gen)playUrl(url,rate,fin,function(){if(g===gen)native();});},function(){clearTimeout(wt);native();});}
 
 /* ---------- 錄音 ---------- */
 var rec=null, chunks=[], myUrl=null, stream=null;
 function canRec(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
 function stopTracks(){if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}}
-function recStart(ok,bad){if(!canRec())return bad('no');hush();
-  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];rec=new MediaRecorder(s);rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};rec.start();ok();})['catch'](function(e){bad(e.name);});}
-function recStop(cb){if(!rec||rec.state==='inactive')return;rec.onstop=function(){var b=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});stopTracks();rec=null;cb(b);};rec.stop();}
-function recKill(){if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();}rec=null;stopTracks();}
+function recStart(ok,bad){if(!canRec())return bad('no');hush();session('play-and-record');
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];var mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].filter(function(m){try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}})[0];try{rec=new MediaRecorder(s,mt?{mimeType:mt}:{});}catch(e){rec=new MediaRecorder(s);}rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data);};rec.start();ok();})['catch'](function(e){stopTracks();session('playback');bad((e&&e.name)||'');});}
+function recStop(cb){if(!rec||rec.state==='inactive')return;rec.onstop=function(){var b=new Blob(chunks,{type:(rec.mimeType||(chunks[0]&&chunks[0].type)||'audio/mp4').split(';')[0]});stopTracks();rec=null;session('playback');if(b.size<200)toast('沒有錄到聲音，請靠近手機再錄一次。');cb(b);};rec.stop();}
+function recKill(){if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();}rec=null;stopTracks();session('playback');}
 function db(f){try{var r=indexedDB.open('ytbt',1);r.onupgradeneeded=function(){r.result.createObjectStore('rec');};r.onsuccess=function(){f(r.result);};r.onerror=function(){f(null);};}catch(e){f(null);}}
 
 /* ---------- 複習 ---------- */
@@ -162,9 +179,9 @@ var A={
  ai:function(){foot('');},
  exam:function(){foot('');}
 };
-function recUi(st){var h;if(!canRec()||recUi.no)h='<p class="note">這裡不能錄音，請跟著示範大聲說三遍。</p>';
+function recUi(st){var h;if(recUi.no)h='<div class="card"><p>'+micWhy(recUi.no)+'</p><p>現在可以先跟著示範大聲說三遍。</p>'+btn('rec','再試一次錄音')+'</div>';
   else if(st===1)h=btn('recstop',IC.mic+'<span>說完了，按這裡停止</span>','rec on');
-  else h=btn('rec',IC.mic+'<span>'+(myUrl?'再錄一次':'錄下我的聲音')+'</span>','rec')+(myUrl?btn('mine',IC.play+'<span>聽我的</span>'):'');
+  else h=btn('rec',IC.mic+'<span>'+(myUrl?'再錄一次':'錄下我的聲音')+'</span>','rec')+(myUrl?'<p class="note">聽聽自己的聲音：</p><audio controls playsinline preload="metadata" src="'+myUrl+'"></audio>':'');
   if($('rc'))$('rc').innerHTML=h;}
 function reveal(l){return '<div class="card"><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(l[3]?'<p class="rom">'+esc(l[3])+'</p>':'')+'<div class="row">'+playBtn(l,{},'聽示範','big2')+'</div></div>';}
 function drawOrder(s){$('sl').innerHTML=s._p.map(function(i){return btn('unpick',esc(s._o[i]),'',i);}).join('')||'<span>點下面的積木</span>';
@@ -261,7 +278,7 @@ function keyPct(k){var a=0,d=0;MAIN.forEach(function(L){L.steps.forEach(function
 function vMap(){said=[];paint('<div class="pad"><h1>語言地圖</h1><p>每種語言都要回答這七個問題，只是答案不同。</p>'+KEYS.map(function(k,i){var p=keyPct(i);return '<details><summary><b>'+k.n+'</b><span>'+k.q+'</span><meter min="0" max="100" value="'+p+'" aria-label="已練習">'+p+'%</meter></summary><dl><dt>中文</dt><dd>'+k.zh+'</dd><dt>英文</dt><dd>'+k.en+'</dd><dt>日文</dt><dd>'+k.ja+'</dd><dt>韓文</dt><dd>'+k.ko+'</dd></dl></details>';}).join('')+'<h2>十二個句型</h2><p>換掉一個詞，就多一句話。</p>'+PATTERNS.map(function(p){return '<p class="need">'+p[0]+'</p>'+lineRow(['en-US',p[1],p[2]]);}).join('')+'</div>');}
 function vMe(){said=[];paint('<div class="pad"><h1>我的</h1>'+btn('sos','救急卡：30 句','wide sos')+
  '<h2>字的大小</h2><div class="seg">'+[[18,'標準'],[20,'大'],[24,'特大']].map(function(f){return btn('fs',f[1],S.fs===f[0]?'on':'',f[0]);}).join('')+'</div>'+
- '<h2>聽見自己的進步</h2><p>現在錄一次，60 天後再錄一次。請用英文說：你是誰、你喜歡什麼、你今天做了什麼。不會說也沒關係，說多少算多少。</p><div id="ba"></div>'+
+ '<h2>聽見自己的進步</h2><p>現在錄一次，60 天後再錄一次。請用英文說：你是誰、你喜歡什麼、你今天做了什麼。不會說也沒關係，說多少算多少。</p><div id="ba"></div><div id="bamsg"></div>'+
  '<h2>測試這支手機</h2><p>檢查錄音、語音辨識和朗讀能不能用。</p>'+btn('test','開始測試','wide')+'<div id="ts" role="status"></div>'+
  '<h2>換手機或備份</h2><p>把進度碼複製起來，貼到新手機就能接著學。錄音不會包含在內。</p><div class="row">'+btn('bk','複製進度碼')+btn('rs','貼上進度碼')+'</div><div id="bx"></div><h2>使用說明</h2><ol class="how"><li>每天打開「今天」，按黃色按鈕開始。</li><li>跟著「想、聽、講、看、行」五步走，做完按「下一步」。</li><li>聽不清楚，按「慢慢聽」。想不起來，按「翻開答案」。</li><li>對話卡住，按「什麼意思」「第一個詞」或「整句」。</li><li>時間不夠，選「今天只有 10 分鐘」。中途離開也會記得位置。</li><li>「複習」會在你快忘記時，把句子拿回來。</li></ol><h2>我的資料</h2><p>進度與錄音只存在這支手機，不會上傳。使用語音辨識時，聲音會交由手機或瀏覽器的語音服務處理。使用 AI 對話時，你說的文字會送到 AI 服務產生回答。</p><div id="wp">'+btn('wipe','刪除全部資料','wide')+'</div>'+
  '<p class="note">語言學習通 '+VER+'<br>貴格會新埔教會・國度321空中團契</p></div>');drawBA();}
@@ -269,13 +286,15 @@ var baRec=null;
 function drawBA(){db(function(d){var h=function(m){if(!$('ba'))return;$('ba').innerHTML=[['a','現在的我'],['b','60 天後的我']].map(function(x){return '<div class="line"><div><b>'+x[1]+'</b><span>'+(baRec===x[0]?'錄音中…':m[x[0]]?'已錄好':'還沒錄')+'</span></div>'+(m[x[0]]&&!baRec?btn('baplay','聽','',x[0]):'')+(baRec===x[0]?btn('bastop','停止','rec on',x[0]):baRec?'':btn('barec',m[x[0]]?'重錄':'錄音','',x[0]))+'</div>';}).join('');};
   if(!d)return h({});var m={},t=d.transaction('rec').objectStore('rec'),q=t.get('a'),r=t.get('b');r.onsuccess=function(){m.a=q.result;m.b=r.result;drawBA.m=m;h(m);};});}
 function vSos(){said=[];paint('<div class="pad">'+btn('tab','返回','txt','me')+'<h1>救急卡</h1><p>點喇叭，手機替你說。也可以直接把字給對方看。</p>'+SOS.map(function(s){return lineRow(['en-US',s[0],s[1]]);}).join('')+'</div>');}
-function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>'+r+'</b></li>');if($('ts'))T.innerHTML='<ul>'+out.join('')+'</ul>'+(out.length>4?'<p class="note">把這個畫面截圖傳給開發者，就能判斷要不要調整錄音方式。</p>':'');}
+function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>'+r+'</b></li>');if($('ts'))T.innerHTML='<ul>'+out.join('')+'</ul>'+(out.length>6?'<p class="note">把這個畫面截圖傳給開發者，就能判斷要不要調整錄音方式。</p>':'');}
   var ua=navigator.userAgent;put('手機',/iPhone|iPad/.test(ua)?'iPhone／iPad':/Android/.test(ua)?'Android':'電腦');
   put('從主畫面開啟',(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))?'是':'否');
   put('語音辨識',SR?'瀏覽器有提供，請到對話中實測':'沒有');
   var vs=window.speechSynthesis?speechSynthesis.getVoices():[],have=[];for(var l in LANG)if(pickVoice(l))have.push(LANG[l]);put('內建語音',have.join('、')||(vs.length?'沒有所需語言':'找不到'));
-  if(!canRec())return put('錄音','這裡不支援');
-  recStart(function(){put('麥克風','可以，錄音 2 秒中，請說話');setTimeout(function(){recStop(function(b){put('錄音格式',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB，正在播放');au.src=URL.createObjectURL(b);au.playbackRate=1;au.play();});},2000);},function(e){put('麥克風','不能使用（'+e+'）');});}
+  function micT(){if(!canRec())return put('錄音','不能使用。'+micWhy('no'));
+    recStart(function(){put('麥克風','可以，錄音 2 秒中，請說話');setTimeout(function(){recStop(function(b){put('錄音檔',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB');setTimeout(function(){playUrl(URL.createObjectURL(b),1,function(){put('播放錄音','完成。有聽到自己的聲音嗎？');},function(e){put('播放錄音','失敗：'+e);});},400);});},2000);},function(e){put('麥克風','不能使用（'+e+'）。'+micWhy(e));});}
+  if(!cloud){put('雲端真人語音','這個畫面沒有。請打開 '+WEB);return micT();}
+  var t0=Date.now();post({voice:VO['en-US'][0],rate:'+0%',sil:140,silc:140,sile:260,text:'Hello! Your speaker is working.'},function(b){put('雲端真人語音','收到 '+Math.round(b.size/1024)+' KB，用了 '+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放語音','完成。有聽到英文嗎？');micT();},function(e){put('播放語音','失敗：'+e);micT();});},function(){put('雲端真人語音','失敗（'+lastErr+'）');micT();});}
 var upd=0;
 function go(t){if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){if(b.getAttribute('data-v')===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
@@ -292,9 +311,8 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'ans':var ok=s._o[v]===s.o[0],f=$('fb');el.className=ok?'good':'bad';f.className='fb '+(ok?'good':'bad');f.textContent=ok?'答對了。'+s.w:'不是這個，再試一次。';if(!ok)el.disabled=true;else{Array.prototype.forEach.call(V.querySelectorAll('[data-a=ans]'),function(b){b.disabled=true;});nextBtn();}break;
  case 'flip':$('rv').innerHTML=reveal(s.l);speak(s.l[0],s.l[1]);foot(btn('rate','還要再練','',0)+btn('rate','想起來了','big',1));break;
  case 'rate':case 'sayok':rate(s.l,+v);next();break;
- case 'rec':recStart(function(){recUi(1);},function(){recUi.no=1;recUi();});break;
- case 'recstop':recStop(function(b){myUrl=URL.createObjectURL(b);recUi();au.src=myUrl;au.playbackRate=1;var p=au.play();if(p&&p['catch'])p['catch'](function(){});});break;
- case 'mine':hush();au.src=myUrl;au.playbackRate=1;au.play();break;
+ case 'rec':$('rc').innerHTML='<p class="note" role="status">請在手機跳出的視窗按「允許」…</p>';recStart(function(){recUi.no=0;recUi(1);},function(n){recUi.no=n||'x';recUi();});break;
+ case 'recstop':recStop(function(b){myUrl=URL.createObjectURL(b);recUi();setTimeout(function(){if(myUrl)playUrl(myUrl,1,null,function(){toast('錄好了，請按下面的播放鍵聽。');});},350);});break;
  case 'pick':s._p.push(+v);drawOrder(s);break;
  case 'unpick':s._p.splice(s._p.indexOf(+v),1);foot('');drawOrder(s);break;
  case 'dplay':dplay(0);break;
@@ -330,9 +348,9 @@ function on(a,v,el){var s=cur&&cur.st[cur.i];switch(a){
  case 'fs':S.fs=+v;save();font();vMe();break;
  case 'sos':vSos();break;
  case 'test':test();break;
- case 'barec':recStart(function(){baRec=v;drawBA();},function(e){toast('這裡不能使用麥克風');});break;
+ case 'barec':recStart(function(){baRec=v;drawBA();},function(e){baRec=null;drawBA();$('bamsg').innerHTML='<p class="card">'+micWhy(e)+'</p>';});break;
  case 'bastop':recStop(function(b){baRec=null;db(function(d){if(!d)return toast('這裡不能儲存錄音');var x=d.transaction('rec','readwrite');x.objectStore('rec').put(b,v);x.oncomplete=drawBA;});});break;
- case 'baplay':hush();au.src=URL.createObjectURL(drawBA.m[v]);au.playbackRate=1;au.play();break;
+ case 'baplay':hush();$('bamsg').innerHTML='<audio controls playsinline src="'+URL.createObjectURL(drawBA.m[v])+'"></audio>';var ba=$('bamsg').firstChild,bp=ba.play();if(bp&&bp['catch'])bp['catch'](function(){});break;
  case 'wipe':$('wp').innerHTML='<p><b>進度、複習和錄音都會刪除，無法復原。</b></p><div class="row">'+btn('tab','取消','big2','me')+btn('wipe2','確定刪除')+'</div>';break;
  case 'wipe2':try{localStorage.removeItem('ytbt1');}catch(e){}db(function(d){if(d)d.transaction('rec','readwrite').objectStore('rec').clear();});S={fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}};font();go('today');toast('資料已刪除');break;
 }}

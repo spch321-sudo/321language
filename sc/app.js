@@ -1,9 +1,14 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='2.0.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='2.1.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural']};
+/* 整句用更自然的 HD 真人级语音；单字、字母、相近音用标准语音，发音较稳定 */
+var HD={'en-US':['en-US-Emma','en-US-Andrew','en-US-Jenny','en-US-Brian'],'ja-JP':['ja-JP-Nanami','ja-JP-Masaru'],'ko-KR':['ko-KR-SunHi','ko-KR-Hyunsu']}, hdOff={};
+function hdVoice(lang,text,vi){var a=HD[lang];if(!a||hdOff[lang])return '';
+  if(lang==='en-US'?text.split(/\s+/).length<3:(text.length<6||!/[\u3041-\u30fa\uac00-\ud7a3]/.test(text)))return '';
+  return a[(vi||0)%a.length]+':DragonHDLatestNeural';}
 var $=function(i){return document.getElementById(i);}, V=$('v');
 var S={course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{}}, tab='today', cur=null, rv=null, tk=null;
 try{var o=JSON.parse(localStorage.getItem('ytbt1')||'{}');for(var kk in o)S[kk]=o[kk];S.fs=+S.fs||20;}catch(e){}
@@ -65,8 +70,8 @@ setCourse(S.course);
 
 function today0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();}
 
-/* ---------- 语音：先用云端真人声，失败改用手机内置语音 ---------- */
-var au=new Audio(), gen=0, cloud=/^spch321-sudo\.github\.io$/.test(location.hostname), downUntil=0, mem={}, unlocked=false;
+/* ---------- 语音：正式网站一律用云端真人声，不用手机的机器声；只有预览画面才用内置语音 ---------- */
+var au=new Audio(), gen=0, cloud=/^spch321-sudo\.github\.io$/.test(location.hostname), mem={}, unlocked=false;
 /* iPhone：整个 App 只用一个 <audio>，要在手指点下的当下先成功播一次，之后程序才准播。
    成功以前每次点按都再试，而且不可以自己把它暂停掉。 */
 var SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=', lastErr='';
@@ -74,7 +79,7 @@ try{au.setAttribute('playsinline','');au.preload='auto';}catch(e){}
 function session(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
 function unlock(){if(unlocked||(!au.paused&&au.src.indexOf('data:')!==0))return;
   try{au.src=SIL;var p=au.play();if(p&&p.then)p.then(function(){unlocked=true;},function(){});else unlocked=true;}catch(e){}
-  if(!unlock.n){unlock.n=1;try{if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e2){}}}
+  if(!unlock.n){unlock.n=1;try{if(!cloud&&window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e2){}}}
 function playUrl(url,rate,end,bad){session('playback');var done=false;function no(e){if(done)return;done=true;lastErr=(e&&e.name)||(au.error?'格式不支持 '+au.error.code:'播放失败');if(lastErr==='AbortError')return;if(bad)bad(lastErr);}
   au.onended=end||null;au.onerror=no;au.src=url;au.defaultPlaybackRate=au.playbackRate=rate||1;try{au.preservesPitch=true;}catch(e){}
   var p=au.play();if(p&&p.then)p.then(function(){done=true;unlocked=true;},no);}
@@ -86,17 +91,29 @@ function micWhy(n){if(!cloud||inApp())return '这个画面不能用麦克风。�
   return '这个浏览器不能录音，请更新手机系统，或改用 Safari、Chrome 打开。';}
 function hash(s){var h=5381,i;for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;}
 function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='arraybuffer';x.timeout=10000;x.setRequestHeader('Content-Type','application/json');
-  x.onload=function(){if(x.status===200&&x.response&&x.response.byteLength>128)ok(new Blob([x.response],{type:'audio/mpeg'}));else{lastErr='云端 '+x.status;bad();}};x.onerror=function(){lastErr='连不上云端语音';bad();};x.ontimeout=function(){lastErr='云端语音逾时';bad();};x.send(JSON.stringify(body));}
-function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],v=vs[(vi||0)%vs.length],key=v+'|'+text;
-  if(mem[key])return ok(mem[key]);
-  var url=location.origin+'/__ytbt/'+hash(key);
-  function keep(b){mem[key]=URL.createObjectURL(b);ok(mem[key]);}
-  function net(){if(!cloud||Date.now()<downUntil)return bad();
-    var good=function(b){try{if(window.caches)caches.open('ytbt-audio').then(function(c){c.put(url,new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));});}catch(e){}keep(b);};
-    post({voice:v,rate:'+0%',sil:140,silc:140,sile:260,text:text},good,function(){downUntil=Date.now()+20000;bad();});}
+  x.onload=function(){if(x.status===200&&x.response&&x.response.byteLength>128)ok(new Blob([x.response],{type:'audio/mpeg'}));else{lastErr='云端 '+x.status;bad(x.status);}};x.onerror=function(){lastErr='连不上云端语音';bad();};x.ontimeout=function(){lastErr='云端语音逾时';bad();};x.send(JSON.stringify(body));}
+function body(v,t){return {voice:v,rate:'+0%',sil:140,silc:140,sile:260,text:t};}
+/* 顺序：手机里存过的 → HD 语音 → 标准语音 → 再试一次标准语音 */
+var wait={};
+function getAudio(lang,text,vi,ok,bad){var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),key=(hd||std)+'|'+text;
+  if(mem[key])return ok(mem[key]);if(!cloud)return bad();
+  if(wait[key]){wait[key].push([ok,bad]);return;}wait[key]=[[ok,bad]];
+  function url(k){return location.origin+'/__ytbt/'+hash(k);}
+  function end(b){var w=wait[key];delete wait[key];if(b)mem[key]=URL.createObjectURL(b);w.forEach(function(f){if(b)f[0](mem[key]);else f[1]();});}
+  function got(k){return function(b){try{if(window.caches)caches.open('ytbt-audio').then(function(c){return c.put(url(k),new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));})['catch'](function(){});}catch(e){}end(b);};}
+  function low(n){post(body(std,text),got(std+'|'+text),function(){if(n)setTimeout(function(){low(n-1);},500);else end(null);});}
+  function net(){if(hd)post(body(hd,text),got(key),function(st){if(st>=400&&st<500&&st!==429)hdOff[lang]=1;low(1);});else low(1);}
   var went=false;function once(){if(!went){went=true;net();}}
-  if(cloud&&window.caches){setTimeout(once,1500);caches.open('ytbt-audio').then(function(c){return c.match(url);}).then(function(r){if(!r)return once();return r.arrayBuffer().then(function(b){if(!went){went=true;keep(new Blob([b],{type:'audio/mpeg'}));}});})['catch'](once);}
-  else net();}
+  if(window.caches){setTimeout(once,1500);caches.open('ytbt-audio').then(function(c){return c.match(url(key));}).then(function(r){if(!r)return once();return r.arrayBuffer().then(function(b){if(!went){went=true;end(new Blob([b],{type:'audio/mpeg'}));}});})['catch'](once);}
+  else once();}
+/* 上课时先在背后把这一步和后面三步的声音抓好，按下去就能立刻播 */
+var pre=[],preOn=0;
+function stepLines(s){var a=[];function p(l,v){if(l&&l[1]&&VO[l[0]])a.push([l[0],l[1],v||0]);}
+  (s.lines||[]).forEach(function(l){p(l,l[4]);});if(s.play)p(s.play,s.play[2]);if(s.l&&s.l.push)p(s.l);if(s.read)p([s.l||'en-US',s.read]);
+  if(s.t==='dialog')s.d.forEach(function(d){p([s.l||'en-US',d[1]],d[0]==='你'?0:(s.v||1));});
+  return a;}
+function preload(st,i){if(!cloud||(navigator.connection&&navigator.connection.saveData))return;pre=[];st.slice(i,i+4).forEach(function(s){pre=pre.concat(stepLines(s));});if(!preOn)preGo();}
+function preGo(){var l=pre.shift();if(!l){preOn=0;return;}preOn=1;getAudio(l[0],l[1],l[2],function(){setTimeout(preGo,30);},function(){pre=[];preOn=0;});}
 function pickVoice(lang,vi){var a=[],i,vs=window.speechSynthesis?speechSynthesis.getVoices():[];
   for(i=0;i<vs.length;i++)if(vs[i].lang.replace('_','-').toLowerCase()===lang.toLowerCase())a.push(vs[i]);
   if(!a.length)for(i=0;i<vs.length;i++)if(vs[i].lang.slice(0,2)===lang.slice(0,2))a.push(vs[i]);
@@ -104,7 +121,9 @@ function pickVoice(lang,vi){var a=[],i,vs=window.speechSynthesis?speechSynthesis
 function hush(){gen++;try{au.onended=au.onerror=null;if(au.src.indexOf('data:')!==0)au.pause();}catch(e){}try{if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)&&unlock.n>1)speechSynthesis.cancel();unlock.n=2;}catch(e2){}}
 function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,rate=opt.slow?0.65:(opt.fast?1.25:1),ended=false;
   function fin(){if(ended||g!==gen)return;ended=true;if(cb)cb();}
-  function native(){if(g!==gen)return;if(!window.speechSynthesis){toast('这支手机没有内置语音');return fin();}
+  function native(){if(g!==gen)return;
+    if(cloud){toast(/NotAllowed/.test(lastErr)?'请按一下喇叭，就会念给您听。':navigator.onLine===false?'现在没有网络。连上网络后，再按一次喇叭。':'真人语音暂时连不上'+(lastErr?'（'+lastErr+'）':'')+'，请再按一次喇叭。');ended=true;if(cb)cb(1);return;}
+    if(!window.speechSynthesis){toast('这支手机没有内置语音');return fin();}
     var u=new SpeechSynthesisUtterance(text.replace(/’/g,"'")),v=pickVoice(lang,opt.v);u.lang=lang;if(v)u.voice=v;
     else if(speechSynthesis.getVoices().length)toast('这支手机没有「'+LANG[lang]+'」语音，请到手机设置下载');
     var began=false;u.rate=rate*0.92;u.onstart=function(){began=true;};u.onend=function(){began=true;fin();};u.onerror=fin;speak.u=u;try{speechSynthesis.resume();}catch(e){}speechSynthesis.speak(u);
@@ -157,7 +176,7 @@ function step(){recKill();hush();myUrl=null;tk=null;ai=null;ex=null;if(sr){try{s
   var c=cur,s=c.st[c.i];if(!s)return finish();S.pos[c.L.id]=c.i;save();said=[];
   var bar='<header class="bar">'+btn('quit','离开','txt')+'<ol>'+G.map(function(g,i){return '<li class="'+(i===s.g?'on':i<s.g?'past':'')+'">'+g+'</li>';}).join('')+'</ol><small>'+(c.i+1)+'／'+c.st.length+'</small></header>';
   paint(bar+'<article class="step" id="st">'+R[s.t](s)+'</article><footer class="foot" id="ft"></footer>');
-  if(A[s.t])A[s.t](s);}
+  if(A[s.t])A[s.t](s);preload(c.st,c.i);}
 function foot(h){$('ft').innerHTML=h;}
 function nextBtn(t){foot((cur.i?btn('back','上一步','txt'):'')+btn('next',t||'下一步','big'));}
 function mark(){var L=cur.L,s=cur.st[cur.i];S.done[L.id]=S.done[L.id]||{};S.done[L.id][L.steps.indexOf(s)]=1;}
@@ -210,7 +229,7 @@ function drawOrder(s){$('sl').innerHTML=s._p.map(function(i){return btn('unpick'
     if(ok){speak(s.l[0],s.l[1]);nextBtn();}}else{$('fb').textContent='';$('fb').className='fb';}}
 function tx(t){var r=romOf(t);return esc(t)+(r?'<i class="r">'+esc(r)+'</i>':'');}
 function dlg(m){var s=cur.st[cur.i];$('dg').innerHTML=m?'<div class="chat">'+s.d.map(function(d){said.push([s.l||'en-US',d[1],{v:d[0]==='你'?0:(s.v||1)}]);return '<div class="'+(d[0]==='你'?'me':'')+'"><small>'+d[0]+'</small>'+btn('play',m===1?esc(d[2]):tx(d[1]),'bub',said.length-1)+'</div>';}).join('')+'</div>':'';}
-function dplay(i){var s=cur&&cur.st[cur.i];if(!s||s.t!=='dialog'||i>=s.d.length)return;speak(s.l||'en-US',s.d[i][1],{v:s.d[i][0]==='你'?0:(s.v||1)},function(){setTimeout(function(){if(cur&&cur.st[cur.i]===s&&dplay.on===gen)dplay(i+1);},350);});dplay.on=gen;}
+function dplay(i){var s=cur&&cur.st[cur.i];if(!s||s.t!=='dialog'||i>=s.d.length)return;speak(s.l||'en-US',s.d[i][1],{v:s.d[i][0]==='你'?0:(s.v||1)},function(no){if(no)return;setTimeout(function(){if(cur&&cur.st[cur.i]===s&&dplay.on===gen)dplay(i+1);},350);});dplay.on=gen;}
 
 /* 发音检查：请手机的语音辨识听一次，看它听懂哪些字。不是音素评分，只回答「别人听得懂吗」 */
 function units(t,l){return l==='en-US'?t.split(/\s+/):t.split('');}
@@ -319,12 +338,14 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
   var ua=navigator.userAgent;put('手机',/iPhone|iPad/.test(ua)?'iPhone／iPad':/Android/.test(ua)?'Android':'电脑');
   put('从主画面打开',(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))?'是':'否');
   put('语音辨识',SR?'浏览器有提供，请到对话中实测':'没有');
-  var vs=window.speechSynthesis?speechSynthesis.getVoices():[],have=[];for(var l in LANG)if(pickVoice(l))have.push(LANG[l]);put('内置语音',have.join('、')||(vs.length?'没有所需语言':'找不到'));
   function micT(){if(!canRec())return put('录音','不能使用。'+micWhy('no'));
     recStart(function(){put('麦克风','可以，录音 2 秒中，请说话');setTimeout(function(){recStop(function(b){put('录音档',(b.type||'不明')+'，'+Math.round(b.size/1024)+' KB');setTimeout(function(){playUrl(URL.createObjectURL(b),1,function(){put('播放录音','完成。有听到自己的声音吗？');},function(e){put('播放录音','失败：'+e);});},400);});},2000);},function(e){put('麦克风','不能使用（'+e+'）。'+micWhy(e));});}
   if(!cloud){put('云端真人语音','这个画面没有。请打开 '+WEB);return micT();}
-  [['ja-JP','こんにちは。'],['ko-KR','안녕하세요.']].forEach(function(x){post({voice:VO[x[0]][0],rate:'+0%',sil:140,silc:140,sile:260,text:x[1]},function(b){put('云端'+LANG[x[0]]+'语音','收到 '+Math.round(b.size/1024)+' KB');},function(){put('云端'+LANG[x[0]]+'语音','失败（'+lastErr+'）');});});
-  var t0=Date.now();post({voice:VO['en-US'][0],rate:'+0%',sil:140,silc:140,sile:260,text:'Hello! Your speaker is working.'},function(b){put('云端真人语音','收到 '+Math.round(b.size/1024)+' KB，用了 '+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放语音','完成。有听到英文吗？');micT();},function(e){put('播放语音','失败：'+e);micT();});},function(){put('云端真人语音','失败（'+lastErr+'）');micT();});}
+  var q=[['en-US','Hello! Your speaker is working.'],['ja-JP','はじめまして。よろしくお願いします。'],['ko-KR','안녕하세요. 만나서 반갑습니다.']],n=0;
+  (function one(){var x=q[n++];if(!x)return micT();var t0=Date.now(),nm='真人语音・'+LANG[x[0]],v=hdVoice(x[0],x[1],0);
+    function play(b,k){put(nm,k+'，'+Math.round(b.size/1024)+' KB，'+((Date.now()-t0)/1000).toFixed(1)+' 秒');playUrl(URL.createObjectURL(b),1,function(){put('播放'+LANG[x[0]],'完成，有听到吗？');one();},function(e){put('播放'+LANG[x[0]],'失败：'+e);one();});}
+    function std(){post(body(VO[x[0]][0],x[1]),function(b){play(b,'标准');},function(){put(nm,'失败（'+lastErr+'）');one();});}
+    if(v)post(body(v,x[1]),function(b){play(b,'HD');},function(){put('HD '+LANG[x[0]],'不能用（'+lastErr+'），改用标准');std();});else std();})();}
 var upd=0;
 function go(t){if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){if(b.getAttribute('data-v')===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}

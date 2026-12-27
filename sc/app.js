@@ -1,7 +1,7 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='4.0.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='4.0.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural'],'zh-TW':['zh-TW-HsiaoChenNeural'],'zh-CN':['zh-CN-XiaoxiaoNeural']};
 /* 整句用更自然的 HD 真人级语音；单字、字母、相近音用标准语音，发音较稳定 */
@@ -571,6 +571,7 @@ function silent(sec){sec=Math.max(0.5,Math.round(sec*2)/2);if(silU[sec])return s
 function zhSay(t){return t.replace(/（[^）]*）/g,'').replace(/[／\/|…]/g,'，').trim()||t;}
 function earSrc(){var a=learned(20),n=lines(nextLesson()),d=dueList().slice(0,20).map(function(c){return c.l;}),o=[];
   if(a.length)o.push(['a','最近学的',a]);if(d.length)o.push(['d','该复习的',d]);if(n.length)o.push(['n','下一课的句子',n]);if(!CO.or)o.push(['s','救急的句子',CO.sos.map(function(x){return [S.course,x[0],x[1]];})]);
+  if(o.length>1)o=o.filter(function(x){return x[2].length>3||x[0]==='d';}).concat(o.filter(function(x){return x[2].length<4&&x[0]!=='d';}));
   if(!o.length)o.push(['p','第一周的字',pool(S.course).slice(0,15)]);return o;}
 function vEar(){var o=earSrc(),k=S.es;if(!o.some(function(x){return x[0]===k;}))k=o[0][0];vEar.o=o;vEar.k=k;
   paint('<div class="pad">'+btn('tab','返回','txt','review')+'<h1>耳朵课</h1><p>按开始以后，就不用再看手机。走路、坐车、做家事都能练。</p><p class="q">练哪些</p><div class="opts two">'+o.map(function(x){return btn('ears',x[1]+'<small>'+x[2].length+(CO.or?' 个':' 句')+'</small>',x[0]===k?'on':'',x[0]);}).join('')+'</div>'+
@@ -620,7 +621,7 @@ function sayAsk(){var q=$('sq').value.trim().slice(0,200),me=sy,lg=S.course;if(!
    [{role:'user',content:q}],function(t){if(sy!==me||!$('so'))return;var j=null,k=t.match(/\{[\s\S]*\}/);try{j=JSON.parse(k[0]);}catch(e){}if(!j||!j.s||!j.zh)return void($('so').innerHTML='<p class="fb bad">这次没有整理好，请再按一次。</p>');
      me.r={l:[lg,String(j.s),String(j.zh),lg==='en-US'?'':String(j.rom||'')],p:(Array.isArray(j.parts)?j.parts:[]).filter(Array.isArray).slice(0,8),n:String(j.note||'')};
      S.mine=[me.r.l].concat(S.mine.filter(function(x){return x[1]!==me.r.l[1];})).slice(0,40);save();sayShow();speak(lg,me.r.l[1],{});},function(e){if(sy===me&&$('so'))$('so').innerHTML='<p class="fb bad">'+esc(e)+'</p>';},600);}
-function sayShow(){var r=sy.r,l=r.l;$('so').innerHTML='<div class="card"><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'听','big2')+playBtn(l,{slow:1,b:1},'慢慢听')+'</div><div class="row">'+btn('saybig','放大给对方看')+btn('sayadd','收进复习')+'</div>'+(r.p.length?'<table class="tb">'+r.p.map(function(p){return '<tr><td lang="'+l[0]+'"><b>'+esc(p[0])+'</b></td><td>'+esc(p[1])+'</td></tr>';}).join('')+'</table>':'')+(r.n?'<p>'+esc(r.n)+'</p>':'')+'<p class="note">这是 AI 写的，可能有错。看医生、用药、法律和金钱的事，请找专业翻译确认。</p></div>';$('so').scrollIntoView({block:'nearest',behavior:'smooth'});}
+function sayShow(){var r=sy.r,l=r.l;$('so').innerHTML='<div class="card"><p class="huge" lang="'+l[0]+'">'+esc(l[1])+'</p>'+(rom(l)?'<p class="rom">'+esc(rom(l))+'</p>':'')+'<p>'+esc(l[2])+'</p><div class="row">'+playBtn(l,{},'听','big2')+playBtn(l,{slow:1,b:1},'慢慢听')+'</div><div class="row">'+btn('saybig','放大给对方看')+btn('sayadd','收进复习')+'</div>'+(r.p.length?'<table class="tb">'+r.p.map(function(p){return '<tr><td lang="'+l[0]+'"><b>'+esc(p[0])+'</b></td><td>'+esc(p[1])+'</td></tr>';}).join('')+'</table>':'')+(r.n?'<p>'+esc(r.n)+'</p>':'')+'<p class="note">这是 AI 写的，可能有错。看医生、用药、过敏、法律和金钱的事，请找专业翻译确认。</p></div>';$('so').scrollIntoView({block:'nearest',behavior:'smooth'});}
 
 /* ---------- 找起点：每个单元听三题，答对两题就往上 ---------- */
 var pq=null;

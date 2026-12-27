@@ -1,7 +1,7 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='3.1.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='3.2.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural']};
 /* 整句用更自然的 HD 真人級語音；單字、字母、相近音用標準語音，發音較穩定 */
@@ -20,13 +20,13 @@ function toast(m){var t=$('toast');t.textContent=m;t.className='on';clearTimeout
 
 /* ---------- 把語言包的精簡資料組成每課的五步 ---------- */
 var COURSE={
- 'en-US':{p:'e',n:'美式英文',days:60,u:UNITS,pat:PATTERNS,sos:SOS,sorry:['Sorry, what was that?','抱歉，你說什麼？'],resc:/\b(say|tell|explain).*\bagain|^(sorry,? )?again|repeat|pardon|speak slow|slower|slowly|what was that|don't understand/,ai:'American English',style:''},
- 'ja-JP':{p:'j',n:'日文',days:37,u:UNITS_JA,pat:PATTERNS_JA,sos:SOS_JA,sorry:['すみません、もう一度お願いします。','不好意思，請再說一次。'],resc:/もう一度|もう1度|もういちど|ゆっくり(?!休|やす)|わかりません|分かりません/,ai:'Japanese',style:' Use polite です/ます style and mostly hiragana with common kanji.'},
- 'ko-KR':{p:'k',n:'韓文',days:37,u:UNITS_KO,pat:PATTERNS_KO,sos:SOS_KO,sorry:['죄송한데, 다시 한번 말해 주세요.','不好意思，請再說一次。'],resc:/다시|천천히|모르겠|못알아/,ai:'Korean',style:' Use polite 해요 style.'},
+ 'en-US':{p:'e',n:'美式英文',bl:'en',b:'英文',days:60,u:UNITS,pat:PATTERNS,sos:SOS,sorry:['Sorry, what was that?','抱歉，你說什麼？'],resc:/\b(say|tell|explain).*\bagain|^(sorry,? )?again|repeat|pardon|speak slow|slower|slowly|what was that|don't understand/,ai:'American English',style:''},
+ 'ja-JP':{p:'j',n:'日文',bl:'ja',b:'日文',days:37,u:UNITS_JA,pat:PATTERNS_JA,sos:SOS_JA,sorry:['すみません、もう一度お願いします。','不好意思，請再說一次。'],resc:/もう一度|もう1度|もういちど|ゆっくり(?!休|やす)|わかりません|分かりません/,ai:'Japanese',style:' Use polite です/ます style and mostly hiragana with common kanji.'},
+ 'ko-KR':{p:'k',n:'韓文',bl:'ko',b:'韓文',days:37,u:UNITS_KO,pat:PATTERNS_KO,sos:SOS_KO,sorry:['죄송한데, 다시 한번 말해 주세요.','不好意思，請再說一次。'],resc:/다시|천천히|모르겠|못알아/,ai:'Korean',style:' Use polite 해요 style.'},
  'he-IL':{p:'h',n:'希伯來文',or:'he',bible:'舊約',days:40,u:UNITS_HE,pat:[],sos:[],abc:ABC_HE},
  'el-GR':{p:'g',n:'希臘文',or:'el',bible:'新約',days:40,u:UNITS_EL,pat:[],sos:[],abc:ABC_EL}};
 LANG['he-IL']='希伯來文';LANG['el-GR']='希臘文';
-var OL={he:'he-IL',el:'el-GR'}, LEX={}, SC=/\/sc\//.test(location.pathname);
+var OL={he:'he-IL',el:'el-GR',en:'en-US',ja:'ja-JP',ko:'ko-KR'}, LEX={}, SC=/\/sc\//.test(location.pathname);
 function orOf(lang){return COURSE[lang]&&COURSE[lang].or;}
 function lexE(l){return function(n){var a=LEX[l]&&LEX[l][n];if(a)return [a[0],SC&&a[4]||a[1],a[2],a[3]];a=OW[l][n];return a?[a[0],a[1],'',a[2]]:null;};}
 function rom(l){return l[3]||RO[l[1]]||(orOf(l[0])?ORIG.rom(orOf(l[0]),l[1]):'');}
@@ -95,7 +95,7 @@ function buildO(sp){var l=sp.l,LG=OL[l],V0=OV[l+sp.d],ws=V0[0],L={id:COURSE[LG].
 OSPEC.forEach(buildO);
 LESSONS.sort(function(a,b){return (a.f||0)-(b.f||0)||a.day-b.day;});
 var MAIN,UN,CO,ELEC=LESSONS.filter(function(l){return l.f;});
-function setCourse(c){if(!COURSE[c])c='en-US';S.course=c;CO=COURSE[c];UN=CO.u;MAIN=LESSONS.filter(function(l){return !l.f&&((l.id.charAt(0)==='c'&&!CO.or)||(l.l||'en-US')===c);});var nb=document.querySelector('nav [data-v=talk]');if(nb)nb.textContent=CO.or?'讀經':'對話';}
+function setCourse(c){if(!COURSE[c])c='en-US';S.course=c;CO=COURSE[c];UN=CO.u;MAIN=LESSONS.filter(function(l){return !l.f&&((l.id.charAt(0)==='c'&&!CO.or)||(l.l||'en-US')===c);});var nb=document.querySelector('nav [data-v=talk]');if(nb)nb.hidden=!!CO.or;}
 setCourse(S.course);
 
 function today0(){var d=new Date();d.setHours(0,0,0,0);return d.getTime();}
@@ -120,13 +120,13 @@ function micWhy(n){if(!cloud||inApp())return '這個畫面不能用麥克風。�
   if(/NotFound/.test(n))return '找不到麥克風。';if(/NotReadable|Abort/.test(n))return '麥克風正被其他 App 使用。請關掉通話或錄音，再試一次。';
   return '這個瀏覽器不能錄音，請更新手機系統，或改用 Safari、Chrome 打開。';}
 function hash(s){var h=5381,i;for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+s.length;}
-function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='arraybuffer';x.timeout=10000;x.setRequestHeader('Content-Type','application/json');
+function post(body,ok,bad){var x=new XMLHttpRequest();x.open('POST',TTS);x.responseType='arraybuffer';x.timeout=10000+body.text.length*25;x.setRequestHeader('Content-Type','application/json');
   x.onload=function(){if(x.status===200&&x.response&&x.response.byteLength>128)ok(new Blob([x.response],{type:'audio/mpeg'}));else{lastErr='雲端 '+x.status;bad(x.status);}};x.onerror=function(){lastErr='連不上雲端語音';bad();};x.ontimeout=function(){lastErr='雲端語音逾時';bad();};x.send(JSON.stringify(body));}
 function body(v,t,sp){return {voice:v,rate:sp||'+0%',sil:140,silc:140,sile:260,text:t};}
 /* 順序：手機裡存過的 → HD 語音 → 標準語音 → 再試一次標準語音 */
 var wait={};
 var SLOW='-30%';
-function getAudio(lang,text,vi,ok,bad,sp){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=hdVoice(lang,text,vi),tx0=sp?sp+'|'+text:text,key=(hd||std)+'|'+tx0;
+function getAudio(lang,text,vi,ok,bad,sp){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=sp?'':hdVoice(lang,text,vi),tx0=sp?sp+'|'+text:text,key=(hd||std)+'|'+tx0;
   if(mem[key])return ok(mem[key]);if(!cloud)return bad();
   if(wait[key]){wait[key].push([ok,bad]);return;}wait[key]=[[ok,bad]];
   function url(k){return location.origin+'/__ytbt/'+hash(k);}
@@ -150,7 +150,7 @@ function pickVoice(lang,vi){var a=[],i,vs=window.speechSynthesis?speechSynthesis
   if(!a.length)for(i=0;i<vs.length;i++)if(vs[i].lang.slice(0,2)===lang.slice(0,2))a.push(vs[i]);
   return a.length?a[(vi||0)%a.length]:null;}
 function hush(){gen++;try{au.onended=au.onerror=null;if(au.src.indexOf('data:')!==0)au.pause();}catch(e){}try{if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)&&unlock.n>1)speechSynthesis.cancel();unlock.n=2;}catch(e2){}}
-function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,sp=opt.slow&&cloud&&orOf(lang)?SLOW:'',rate=sp?1:opt.slow?0.65:(opt.fast?1.25:1),ended=false;
+function speak(lang,text,opt,cb){opt=opt||{};hush();var g=gen,sp=opt.slow&&cloud&&(orOf(lang)||opt.b)?SLOW:'',rate=sp?1:opt.slow?0.65:(opt.fast?1.25:1),ended=false;
   function fin(){if(ended||g!==gen)return;ended=true;if(cb)cb();}
   function native(){if(g!==gen)return;
     if(cloud){toast(/NotAllowed/.test(lastErr)?'請按一下喇叭，就會唸給您聽。':navigator.onLine===false?'現在沒有網路。連上網路後，再按一次喇叭。':'真人語音暫時連不上'+(lastErr?'（'+lastErr+'）':'')+'，請再按一次喇叭。');ended=true;if(cb)cb(1);return;}
@@ -195,7 +195,7 @@ function vToday(){said=[];var L=nextLesson(),n=dueList().length,p=S.pos[L.id]||0
    '<div class="seg" role="group" aria-label="課程長度">'+btn('len','完整版',S.short?'':'on',0)+btn('len','今天只有 10 分鐘',S.short?'on':'',1)+'</div></section>';
   h+='<div class="pad"><h2 class="t0">我要學</h2><p class="q">生活會話</p><div class="seg" role="group" aria-label="選擇生活會話的語言">'+['en-US','ja-JP','ko-KR'].map(cb).join('')+'</div><p class="q">聖經原文</p><div class="seg" role="group" aria-label="選擇聖經原文">'+['he-IL','el-GR'].map(cb).join('')+'</div></div>';
   function cb(c){return btn('course',c==='he-IL'?'希伯來文<small>舊約</small>':c==='el-GR'?'希臘文<small>新約</small>':COURSE[c].n,S.course===c?'on':'',c);}
-  if(CO.or)h+='<div class="pad">'+btn('tab','打開原文讀經','wide','talk')+'</div>';
+  h+='<div class="pad">'+btn('tab',CO.or?'打開原文讀經':'讀聖經學'+CO.b,'wide','bible')+'</div>';
   if(n)h+='<div class="pad">'+btn('tab','有 '+n+' 句該複習了','wide','review')+'</div>';
   var dn=MAIN.filter(function(l){return S.fin[l.id];}).length;
   function li(l){var d=S.fin[l.id];return '<li>'+btn('open','<em>'+l.day+'</em><span><b>'+esc(l.title)+'</b><small>'+(d?'已完成，可以再練':esc(l.task))+'</small></span>',d?'ok':'',l.id)+'</li>';}
@@ -216,7 +216,7 @@ function mark(){var L=cur.L,s=cur.st[cur.i];S.done[L.id]=S.done[L.id]||{};S.done
 function next(){mark();cur.i++;step();}
 function finish(){var L=cur.L;S.fin[L.id]=Date.now();S.pos[L.id]=0;save();
   var words=[];if(L.or){words=L.words;words.forEach(function(w){if(!S.cards[w[0]+'|'+w[1]])rate(w,false);});}else L.steps.forEach(function(s){if(s.t==='say')words.push(s.l);});said=[];var wk=L.or&&CO.or?wordsKnown():null;
-  paint('<section class="hero end"><p>'+(L.f?'選修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>'+(L.or?'今天帶走這五個字':'今天帶走這幾句')+'</h2>'+words.map(lineRow).join('')+(wk?'<p class="card">你已經學過 '+wk[0]+' 個字。'+CO.bible+'原文每 100 個字，就有大約 '+wk[1]+' 個是你學過的。</p><p class="q">今天的一步</p><p>'+esc(L.apply)+'</p>':'<p class="note">今天找一個機會，對一個人說出其中一句。</p>')+(L.or&&L.day===COURSE[L.l].days?btn('tab','打開原文讀經','big','talk'):L.day===COURSE[L.l||'en-US'].days&&!L.f?'<p>你從不敢開口，走到能把事情辦成。現在再錄一次自己的聲音，和第一次比一比。</p>'+btn('tab','錄下學完以後的我','big','me'):'')+btn('home','回到今天',L.day===COURSE[L.l||'en-US'].days&&!L.f?'wide':'big')+'</div>');}
+  paint('<section class="hero end"><p>'+(L.f?'選修 '+L.day+' 完成':'第 '+L.day+' 天完成')+'</p><h1>你做到了</h1><p class="task">'+esc(L.task)+'</p></section><div class="pad"><h2>'+(L.or?'今天帶走這五個字':'今天帶走這幾句')+'</h2>'+words.map(lineRow).join('')+(wk?'<p class="card">你已經學過 '+wk[0]+' 個字。'+CO.bible+'原文每 100 個字，就有大約 '+wk[1]+' 個是你學過的。</p><p class="q">今天的一步</p><p>'+esc(L.apply)+'</p>':'<p class="note">今天找一個機會，對一個人說出其中一句。</p>')+(L.or&&L.day===COURSE[L.l].days?btn('tab','打開原文讀經','big','bible'):L.day===COURSE[L.l||'en-US'].days&&!L.f?'<p>你從不敢開口，走到能把事情辦成。現在再錄一次自己的聲音，和第一次比一比。</p>'+btn('tab','錄下學完以後的我','big','me'):'')+btn('home','回到今天',L.day===COURSE[L.l||'en-US'].days&&!L.f?'wide':'big')+'</div>');}
 var R={
  info:function(s){return '<h1>'+esc(s.h)+'</h1>'+s.p.map(function(p){return '<p>'+mixed(p)+'</p>';}).join('')+(s.tb?'<table class="tb">'+s.tb.map(function(r){var o=/[\u0370-\u05ff\u1f00-\u1fff]/.test(r[0]);return '<tr><th'+(o?' lang="'+s.l+'"':'')+'>'+esc(r[0])+'</th><td>'+mixed(r[1])+'</td></tr>';}).join('')+'</table>':'')+(s.lines||[]).map(lineRow).join('')+(s.zh?'<p class="card">'+esc(s.zh[1])+'<br><small>'+esc(s.zh[2])+'</small></p>':'');},
  abc:function(s){return '<h1>認識今天的字母</h1><p>按一個字母，聽它的名字。用手指在掌心寫三遍，會記得更牢。</p>'+abcRows(s.l,s.c);},
@@ -259,8 +259,8 @@ function mixed(t){return esc(t).replace(/[\u0590-\u05ff]+(?:\s+[\u0590-\u05ff]+)
 function abcRows(l,A){return '<div class="abc">'+A.map(function(a){said.push([l,a[3],{}]);return btn('play','<b lang="'+l+'">'+esc(a[0])+'</b><span><strong>'+a[1]+'</strong><small>'+mixed(a[2])+'</small></span>'+IC.play,'',said.length-1);}).join('')+'</div>';}
 /* 一節原文：每個字都能點 */
 var OCX={},ocur=null;
-function oVerse(k){var c=OCX[k],LG=OL[c.l];return '<p class="ov'+(S.ri?' il':'')+'" lang="'+LG+'">'+c.ws.map(function(w,i){var p=S.ri?ORIG.parse(c.l,w,lexE(c.l)):null,t=w.split('|')[0].replace(/\//g,'');return '<button data-a="ow" data-v="'+k+':'+i+'">'+esc(t)+(p?'<small lang="zh">'+esc(p.g||'')+'</small>':'')+'</button>';}).join(' ')+'</p>';}
-function oCard(k,i){var c=OCX[k],LG=OL[c.l],w=c.ws[i],p=ORIG.parse(c.l,w,lexE(c.l)),t=p.w.replace(/[,.;·]+$/,''),e=p.e,h='';ocur={k:k,i:i,p:p,t:t};
+function oVerse(k){var c=OCX[k],LG=OL[c.l];if(c.lv)return '<p class="ov lv'+(S.ri?' il':'')+'" lang="'+LG+'">'+c.ws.map(function(w,i){return '<button data-a="ow" data-v="'+k+':'+i+'">'+bH(c.l,w)+(S.ri?'<small lang="zh">'+esc(bG(c.l,w)||'\u00a0')+'</small>':'')+'</button>';}).join(' ')+'</p>';return '<p class="ov'+(S.ri?' il':'')+'" lang="'+LG+'">'+c.ws.map(function(w,i){var p=S.ri?ORIG.parse(c.l,w,lexE(c.l)):null,t=w.split('|')[0].replace(/\//g,'');return '<button data-a="ow" data-v="'+k+':'+i+'">'+esc(t)+(p?'<small lang="zh">'+esc(p.g||'')+'</small>':'')+'</button>';}).join(' ')+'</p>';}
+function oCard(k,i){if(OCX[k].lv)return bCard(k,i);var c=OCX[k],LG=OL[c.l],w=c.ws[i],p=ORIG.parse(c.l,w,lexE(c.l)),t=p.w.replace(/[,.;·]+$/,''),e=p.e,h='';ocur={k:k,i:i,p:p,t:t};
   h='<div class="card oc"><p class="huge" lang="'+LG+'">'+esc(t)+'</p><p class="rom">'+esc(ORIG.rom(c.l,t))+'</p><p class="om">'+esc(p.z||'（這個字還沒有中文字義）')+'</p>';
   if(p.parts.length>1)h+='<table class="tb">'+p.parts.map(function(x){return '<tr><th lang="'+LG+'">'+esc(x[0])+'</th><td>'+esc(x[1]||'見下面')+'<br><small>'+x[2]+'</small></td></tr>';}).join('')+'</table>';
   if(p.m)h+='<p>'+esc(p.m)+'。</p>';
@@ -268,33 +268,99 @@ function oCard(k,i){var c=OCX[k],LG=OL[c.l],w=c.ws[i],p=ORIG.parse(c.l,w,lexE(c.
   if(e&&e[2]&&!p.z)h+='<p><small>英文字典（Strong）：'+esc(e[2])+'</small></p>';
   return h+'<div class="row">'+playBtn([LG,t],{},'聽','big2')+(p.z?btn('owadd','收進複習'):'')+(cloud?btn('owai','請 AI 解釋'):'')+'</div><div id="oai" aria-live="polite"></div></div>';}
 function oAsk(){var o=ocur,c=OCX[o.k],el=$('oai'),zh=SC?'Simplified':'Traditional';el.innerHTML='<p class="note" role="status">正在想…</p>';
+  function done(t){if(ocur===o&&$('oai'))$('oai').innerHTML='<p>'+mixed(t).replace(/\n+/g,'<br>')+'</p><p class="note">這是 AI 的解釋，可能有錯。'+(c.lv?'參考就好。':'請以經文為準，並請教牧者。')+'</p>';}
+  function fail(m){if($('oai'))$('oai').innerHTML='<p class="fb bad">'+esc(m)+'</p>';}
+  if(c.lv)return aiCall('You help a Chinese-speaking beginner learn '+CO.ai+' by reading the Bible. Reply in '+zh+' Chinese, plain text, at most 120 Chinese characters, no markdown. First say what the word means in THIS verse, then one helpful note on grammar or everyday use (say so if the form is old-fashioned or only used in the Bible). Use only what is certain; if unsure, say 我不確定. Never invent quotations or etymology.',
+   [{role:'user',content:'經文：'+c.ref+'「'+c.zh+'」\n'+CO.b+'：'+c.ws.map(function(w){return w.t;}).join(c.l==='ja'?'':' ')+'\n我要問的字：'+o.w+'\n字義：'+o.p.z}],done,fail);
   aiCall('You help a Chinese-speaking Christian beginner read the Bible in the original language. Reply in '+zh+' Chinese, plain text, at most 110 Chinese characters, no markdown. Explain the word\'s meaning in THIS verse first, then one helpful note. Use only what the given parsing and verse support. Never invent verses, quotations or etymology; if unsure, say 我不確定. Where Christians hold different views, say so briefly.',
    [{role:'user',content:'經文：'+c.ref+'「'+c.zh+'」\n原文：'+plainV(c.l,c.ws)+'\n我要問的字：'+o.t+'\n原形：'+(o.p.e&&o.p.e[0]||'')+'；字義：'+(o.p.z||'')+'；字典：'+(o.p.e&&o.p.e[2]||'')+'；詞形：'+o.p.m}],
-   function(t){if(ocur===o&&$('oai'))$('oai').innerHTML='<p>'+mixed(t).replace(/\n+/g,'<br>')+'</p><p class="note">這是 AI 的解釋，可能有錯。請以經文為準，並請教牧者。</p>';},function(m){if($('oai'))$('oai').innerHTML='<p class="fb bad">'+esc(m)+'</p>';});}
+   done,fail);}
 /* ---------- 原文讀經 ---------- */
-var OB=location.pathname.replace(/[^\/]*$/,'').replace(/sc\/$/,'')+'orig/', BKC={};
+var OB=location.pathname.replace(/[^\/]*$/,'').replace(/sc\/$/,''), BKC={};
 function getJ(f,ok,bad){if(BKC[f])return ok(BKC[f]);var u=OB+f+'.json?v=1';function use(r){if(!r.ok)throw 0;return r.json().then(function(j){BKC[f]=j;ok(j);});}
   if(!window.fetch)return bad();if(!window.caches)return fetch(u).then(use)['catch'](bad);
   caches.open('ytbt-orig').then(function(c){return c.match(u).then(function(r){return r||fetch(u).then(function(n){if(n.ok)c.put(u,n.clone())['catch'](function(){});return n;});});}).then(use)['catch'](bad);}
 var RSTART={he:[['Gen',1],['Ps',23],['Ps',1],['Ps',121],['Jonah',1],['Ruth',1]],el:[['John',1],['1John',1],['Matt',5],['Matt',6],['Phil',2],['Mark',1]]};
-function books(l){return OBOOK.filter(function(b,i){return (i<39)===(l==='he');});}
+RSTART.en=RSTART.ja=RSTART.ko=[['Ps',23],['John',3],['Gen',1],['Matt',6],['1Cor',13],['Ps',1],['Phil',4],['Rom',8]];
+function rL(){return CO.or||CO.bl;}
+function books(l){return OBOOK.filter(function(b,i){return l==='he'?i<39:l==='el'?i>38:true;});}
 function bookOf(id){return OBOOK.filter(function(b){return b[0]===id;})[0];}
-function vRead(){flStop();said=[];var l=CO.or,p=(S.rd=S.rd||{})[l]||RSTART[l][0],b=bookOf(p[0]);
-  paint('<div class="pad"><h1>'+CO.bible+'原文讀經</h1><p>點任何一個字，就看得到意思和文法。</p><div class="row pick"><label>書卷<select id="rb" data-r="b">'+books(l).map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>章<select id="rc2" data-r="c">'+Array.apply(null,Array(b[2])).map(function(_,i){return '<option'+(i+1===p[1]?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></label></div>'+
-   '<div class="seg" role="group" aria-label="顯示方式">'+btn('ri','每個字附中文',S.ri?'on':'',1)+btn('ri','只看原文',S.ri?'':'on',0)+'</div>'+
-   '<details class="unit"><summary><b>適合初學者的篇章</b></summary><div class="opts two">'+RSTART[l].map(function(x){return btn('rgo2',bookOf(x[0])[1]+' '+x[1],'',x.join(':'));}).join('')+'</div></details><div id="rch"><p class="note" role="status">經文載入中…</p></div></div>');
-  var tk0=p.join();getJ('lex-'+l,function(j){LEX[l]=j;getJ(p[0],function(J){if(tab==='talk'&&CO.or===l&&(S.rd[l]||RSTART[l][0]).join()===tk0)drawCh(l,p,b,J[p[1]-1]);},rBad);},rBad);}
-function rBad(){if($('rch'))$('rch').innerHTML='<p class="fb bad">經文沒有載入。請檢查網路後再試一次。</p>'+btn('tab','再試一次','wide','talk');}
-function drawCh(l,p,b,C){OCX={};said=[];var LG=OL[l];$('rch').innerHTML='<h2>'+esc(b[1])+' 第 '+p[1]+' 章</h2>'+C.map(function(v){var k='r'+v[0],zh=SC?v[2]:v[1],ws=v[3]?v[3].split(l==='he'?'~':' '):[];OCX[k]={l:l,ws:ws,ref:b[1]+' '+p[1]+':'+v[0],zh:zh};
-    return '<section class="vs"><div class="vh"><b>'+v[0]+'</b>'+(ws.length?playBtn([LG,plainV(l,ws)],{},'')+playBtn([LG,plainV(l,ws)],{slow:1},'慢慢聽')+btn('fl0','跟讀','',k):'')+'</div>'+(ws.length?oVerse(k):'<p class="note">這裡用的原文版本沒有單獨這一節。可能是古抄本沒有，或分節不同。</p>')+'<div id="op-'+k+'" aria-live="polite"></div><p class="vz">'+(zh?esc(zh):'（和合本把這一節併在前後節）')+'</p></section>';}).join('')+
-   '<div class="row">'+(p[1]>1?btn('rgo2','上一章','',p[0]+':'+(p[1]-1)):'')+(p[1]<b[2]?btn('rgo2','下一章','big2',p[0]+':'+(p[1]+1)):'')+'</div><p class="note">'+(l==='he'?'希伯來文：Westminster Leningrad Codex。詞形分析：Open Scriptures Hebrew Bible（CC BY 4.0）。':'希臘文：Nestle 1904。詞形分析：U. Sandborg-Petersen、M. Robinson（CC0）。')+'字典編號：Strong。中文：和合本。</p>';}
+function vRead(){flStop();said=[];var l=rL(),lv=!CO.or,p=(S.rd=S.rd||{})[l]||RSTART[l][0],b=bookOf(p[0]);
+  paint('<div class="pad"><h1>'+(lv?'讀聖經學'+CO.b:CO.bible+'原文讀經')+'</h1><p>'+(lv?'先聽一節，再按「跟讀」，一個字一個字跟著唸。看不懂的字，點一下就有中文意思。':'點任何一個字，就看得到意思和文法。')+'</p><div class="row pick"><label>書卷<select id="rb" data-r="b">'+books(l).map(function(x){return '<option value="'+x[0]+'"'+(x[0]===p[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label><label>章<select id="rc2" data-r="c">'+Array.apply(null,Array(b[2])).map(function(_,i){return '<option'+(i+1===p[1]?' selected':'')+'>'+(i+1)+'</option>';}).join('')+'</select></label></div>'+
+   '<div class="seg" role="group" aria-label="顯示方式">'+btn('ri','每個字附中文',S.ri?'on':'',1)+btn('ri',lv?'只看'+CO.b:'只看原文',S.ri?'':'on',0)+'</div>'+
+   '<details class="unit"><summary><b>適合初學者的篇章</b></summary><div class="opts two">'+RSTART[l].map(function(x){return btn('rgo2',bookOf(x[0])[1]+' '+x[1],'',x.join(':'));}).join('')+'</div></details><div id="rch"><p class="note" role="status">經文載入中…'+(lv&&!BX[l]?'第一次需要幾秒鐘。':'')+'</p></div></div>');
+  var tk0=p.join();function same(){return tab==='bible'&&rL()===l&&(S.rd[l]||RSTART[l][0]).join()===tk0;}
+  if(lv)getJ('bible/'+l+'/lex',function(j){BX[l]=j;getJ('bible/zh/'+p[0],function(Z){getJ('bible/'+l+'/'+p[0],function(J){if(!same())return;var z={},ks=[],C=J[p[1]-1]||[],t={};(Z[p[1]-1]||[]).forEach(function(v){z[v[0]]=v;ks.push(v[0]);});C.forEach(function(v){t[v[0]]=v[1];if(!z[v[0]])ks.push(v[0]);});ks.sort(function(x,y){return x-y;});
+    drawCh(l,p,b,ks.map(function(n){var v=z[n]||[n,''];return [n,v[1],v[2]||v[1],t[n]||''];}));},rBad);},rBad);},rBad);
+  else getJ('orig/lex-'+l,function(j){LEX[l]=j;getJ('orig/'+p[0],function(J){if(same())drawCh(l,p,b,J[p[1]-1]);},rBad);},rBad);}
+function rBad(){if($('rch'))$('rch').innerHTML='<p class="fb bad">經文沒有載入。請檢查網路後再試一次。</p>'+btn('tab','再試一次','wide','bible');}
+var BCR={he:'希伯來文：Westminster Leningrad Codex。詞形分析：Open Scriptures Hebrew Bible（CC BY 4.0）。字典編號：Strong。',el:'希臘文：Nestle 1904。詞形分析：U. Sandborg-Petersen、M. Robinson（CC0）。字典編號：Strong。',
+ en:'英文：World English Bible（公有領域）。音標：CMU 發音字典。部分字義：ECDICT（MIT）。聖經的英文比較莊重；日常說話，請用課程裡的句子。',ja:'日文：口語訳聖書（1955，公有領域）。部分英文字義：JMdict（CC BY-SA）。聖經的日文比較莊重；日常說話，請用課程裡的句子。',ko:'韓文：개역한글（1961，公有領域）。部分英文字義：韓國國立國語院基礎辭典（CC BY-SA）。這個譯本用詞古雅，句尾和現在說話不同；日常說話，請用課程裡的句子。'};
+function drawCh(l,p,b,C){OCX={};said=[];var LG=OL[l],lv=!!BX[l]&&!orOf(LG);$('rch').innerHTML='<h2>'+esc(b[1])+' 第 '+p[1]+' 章</h2>'+C.map(function(v){var k='r'+v[0],zh=SC?v[2]:v[1],ws=v[3]?lv?v[3].split('~').map(function(x){return bW(l,x);}):v[3].split(l==='he'?'~':' '):[],c=OCX[k]={l:l,ws:ws,ref:b[1]+' '+p[1]+':'+v[0],zh:zh,lv:lv};
+    return '<section class="vs"><div class="vh"><b>'+v[0]+'</b>'+(ws.length?playBtn([LG,cSay(c)],{},'')+playBtn([LG,cSay(c)],{slow:1,b:1},'慢慢聽')+btn('fl0','跟讀','',k):'')+'</div>'+(ws.length?oVerse(k):'<p class="note">'+(lv?'這個譯本把這一節併在前後節，或沒有單獨這一節。':'這裡用的原文版本沒有單獨這一節。可能是古抄本沒有，或分節不同。')+'</p>')+'<div id="op-'+k+'" aria-live="polite"></div><p class="vz">'+(zh?esc(zh):'（和合本把這一節併在前後節）')+'</p></section>';}).join('')+
+   '<div class="row">'+(p[1]>1?btn('rgo2','上一章','',p[0]+':'+(p[1]-1)):'')+(p[1]<b[2]?btn('rgo2','下一章','big2',p[0]+':'+(p[1]+1)):'')+'</div><p class="note">'+BCR[l]+'中文：和合本。</p>';}
+/* ---------- 讀聖經學英文、日文、韓文：每一塊由幾個部分組成，資料在 bible/ ---------- */
+var BX={};
+/* 部分：s 字、r 讀音、z 中文、e 英文備援、d 原形、n 次數、k 0 實詞 1 人名 2 文法小字、g 詞類、f 朗讀時改用假名 */
+function bW(l,x){var X=BX[l],t='',i;if(l==='ko'){i=x.lastIndexOf(':');t=x.slice(0,i);x=x.slice(i+1);}
+  var ps=x?x.split('.').map(function(n){var m=X.m[parseInt(n,36)],e=m.length>1?X.l[m[2]]:null;return e?{s:m[0],r:m[1],z:SC&&e[2]||e[1],e:e[3],d:e[0],n:e[4],k:e[5],g:(SC?X.ts:X.t)[m[3]],f:m[4]}:{s:m[0],p:1};}):[];
+  if(l!=='ko')t=ps.map(function(p){return p.s;}).join('');
+  return {t:t,b:t.replace(/^[“”‘’"'「『（(―—]+(?=.)|[“”‘"'」』）)、。，,.;:!?！？…―—-]+$/g,'').replace(/([a-z])’$/i,'$1’')||t,ps:ps,q:ps.filter(function(p){return !p.p;})};}
+function hira(t){return t.replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96);});}
+function bSay(w,bare){if(!w.ps.some(function(p){return p.f;}))return bare?w.b:w.t;return w.ps.filter(function(p){return !bare||!p.p;}).map(function(p){return p.f?p.r:p.s;}).join('');}
+function cSay(c){return c.lv?c.ws.map(function(w){return bSay(w);}).join(c.l==='ja'?'':' '):plainV(c.l,c.ws);}
+/* 讀音：英文音標、日文假名加羅馬拼音、韓文羅馬拼音（依實際發音） */
+var KM={'きゃ':'kya','きゅ':'kyu','きょ':'kyo','しゃ':'sha','しゅ':'shu','しょ':'sho','ちゃ':'cha','ちゅ':'chu','ちょ':'cho','にゃ':'nya','にゅ':'nyu','にょ':'nyo','ひゃ':'hya','ひゅ':'hyu','ひょ':'hyo','みゃ':'mya','みゅ':'myu','みょ':'myo','りゃ':'rya','りゅ':'ryu','りょ':'ryo','ぎゃ':'gya','ぎゅ':'gyu','ぎょ':'gyo','じゃ':'ja','じゅ':'ju','じょ':'jo','びゃ':'bya','びゅ':'byu','びょ':'byo','ぴゃ':'pya','ぴゅ':'pyu','ぴょ':'pyo','ふぁ':'fa','ふぃ':'fi','ふぇ':'fe','ふぉ':'fo','てぃ':'ti','でぃ':'di','ちぇ':'che','じぇ':'je','しぇ':'she'};
+(function(){var a='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわゐゑをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽゔぁぃぅぇぉ',b='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa i e o n ga gi gu ge go za ji zu ze zo da ji zu de do ba bi bu be bo pa pi pu pe po vu a i u e o'.split(' ');for(var i=0;i<a.length;i++)KM[a.charAt(i)]=b[i];})();
+function kRom(t,verb){t=hira(t);var o='',i=0,dbl=0,x;while(i<t.length){var c=t.charAt(i);if(c==='っ'){dbl=1;i++;continue;}if(c==='ー'){o=o.replace(/([aeiou])$/,function(v){return 'āēīōū'.charAt('aeiou'.indexOf(v));});i++;continue;}
+    x=KM[t.substr(i,2)];if(x&&t.charAt(i+1))i+=2;else{x=KM[c]||c;i++;}if(dbl){x=(x.substr(0,2)==='ch'?'t':x.charAt(0))+x;dbl=0;}if(o.slice(-1)==='n'&&/^[aiueoy]/.test(x)&&t.charAt(i-(KM[t.substr(i-2,2)]?3:2))==='ん')o+="'";o+=x;}
+  var e='';if(verb&&/u$/.test(o)&&/[ou]u$/.test(o)){e='u';o=o.slice(0,-1);}return o.replace(/ou|oo/g,'ō').replace(/uu/g,'ū')+e+(dbl?'t':'');}
+var KO_=(function(){var I='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',F=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ',RI='g kk n d tt r m b pp s ss  j jj ch k t p h'.split(' '),RV='a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i'.split(' '),
+  DB={'ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ'},NE={},FN={'ㄱ':'k','ㄷ':'t','ㅂ':'p','ㄴ':'n','ㄹ':'l','ㅁ':'m','ㅇ':'ng'};
+  [['ㄱㄲㅋㄳㄺ','ㄱ'],['ㄷㅅㅆㅈㅊㅌㅎ','ㄷ'],['ㅂㅍㄿㅄ','ㅂ'],['ㄴㄵㄶ','ㄴ'],['ㄹㄼㄽㄾㅀ','ㄹ'],['ㅁㄻ','ㅁ'],['ㅇ','ㅇ']].forEach(function(x){x[0].split('').forEach(function(c){NE[c]=x[1];});});
+  function w(t){var S=t.split('').map(function(c){var n=c.charCodeAt(0)-44032;return [I.charAt(Math.floor(n/588)),Math.floor(n%588/28),n%28?F.charAt(n%28):''];}),i;
+    for(i=0;i<S.length-1;i++){var f=S[i][2],n=S[i+1][0],g,a,b;if(!f)continue;
+      if(n==='ㅇ'&&f!=='ㅇ'){a=DB[f]?DB[f].charAt(0):'';b=DB[f]?DB[f].charAt(1):f;if(b==='ㅎ'){b=a;a='';}if(b==='ㅌ'&&S[i+1][1]===20)b='ㅊ';if(b==='ㄷ'&&S[i+1][1]===20)b='ㅈ';S[i][2]=a;S[i+1][0]=b||'ㅇ';continue;}
+      if('ㅎㄶㅀ'.indexOf(f)>=0&&'ㄱㄷㅈ'.indexOf(n)>=0){S[i][2]={'ㅎ':'','ㄶ':'ㄴ','ㅀ':'ㄹ'}[f];S[i+1][0]={'ㄱ':'ㅋ','ㄷ':'ㅌ','ㅈ':'ㅊ'}[n];continue;}
+      g=NE[f];if(n==='ㅎ'&&'ㄱㄷㅂ'.indexOf(g)>=0){S[i][2]='';S[i+1][0]=f==='ㅈ'?'ㅊ':{'ㄱ':'ㅋ','ㄷ':'ㅌ','ㅂ':'ㅍ'}[g];continue;}
+      if(n==='ㄴ'||n==='ㅁ')g={'ㄱ':'ㅇ','ㄷ':'ㄴ','ㅂ':'ㅁ'}[g]||g;
+      if((g==='ㄹ'&&(n==='ㄴ'||n==='ㄹ'))||(g==='ㄴ'&&n==='ㄹ')){g='ㄹ';S[i+1][0]='L';}S[i][2]=g;}
+    if(S.length&&S[S.length-1][2])S[S.length-1][2]=NE[S[S.length-1][2]];
+    return S.map(function(s){return (s[0]==='L'?'l':RI[I.indexOf(s[0])])+RV[s[1]]+(s[2]?FN[NE[s[2]]]:'');}).join('');}
+  return function(t){return t.replace(/[가-힣]+/g,w);};})();
+function bRom(l,w,k){if(l==='ko')return KO_(w.b);if(l==='en'){var c=(BX.en.c||{})[w.b]||w.q.map(function(p){return p.r;}).join(' ');return c.replace(/\s/g,'')?'['+c.trim()+']':'';}
+  var ka=w.q.map(function(p){return p.r||hira(p.s);}).join(''),r=[],o=0;w.q.forEach(function(p){var x=p.k===2&&p.s==='は'?'wa':p.k===2&&p.s==='へ'?'e':p.s==='を'?'o':kRom(p.r||p.s,/う$/.test(p.d)&&/^動|^动/.test(p.g)),j=o&&(p.k!==2||'はがをにのともへでやかよ'.indexOf(p.s)>=0||/^(から|まで|より|だけ|など)$/.test(p.s))&&!(p.s==='で'&&r.length&&/[dn]$/.test(r[r.length-1]));if(!o||j)r.push(x);else{var q=r[r.length-1];if(/t$/.test(q)&&/^[a-z]/.test(x)&&w.q[o-1]&&/っ$/.test(hira(w.q[o-1].r||w.q[o-1].s)))q=q.slice(0,-1)+(x.substr(0,2)==='ch'?'t':x.charAt(0));r[r.length-1]=q+x;}o++;});
+  return (k?'':ka+'　')+r.join(' ');}
+/* 每一塊的短中文 */
+function g1(z){var a=z.replace(/（[^）]*）/g,'').split(/[、；，]/).filter(function(x){return x;})[0]||z;return a;}
+function bG(l,w){var o='',ne='',de='',P=w.q,main=P.filter(function(p){return p.k!==2&&!(l==='en'&&(p.d==='not'||p.d==="'s"));});
+  P.forEach(function(p){if(l==='en'?p.d==='not':p.k===2&&/^不(?!論)/.test(p.z))ne=l==='en'?'不':g1(p.z);if((l==='en'&&p.d==="'s")||(p.k===2&&p.z==='…的'))de='的';});
+  if(!main.length)return P.length?(l==='en'&&P[0].d==='not'?'不':P[0].z?g1(P[0].z).replace(/^…/,''):''):'';
+  main.forEach(function(p,i){if(!p.z||/^(尊敬的說法|神聖|尊敬的说法|神圣)/.test(p.z)&&main.length>1)return;if(i&&l==='ja'&&/^(する|いる|ある|おる|なさる|くださる|下さる|くる|しまう)$/.test(p.d))return;if(l==='en'&&p.d==='do'&&ne)return;
+    var g=l==='ko'&&p.d==='그'&&P.length>1?'他':g1(p.z).replace(/^…/,'');o+=(o&&!/^[們们個个一二三四五六七八九十百千萬万歲岁日年月節节次頭头]/.test(g)?'・':'')+g;});
+  o=o.replace(/([這这那])[個个]?[們们]/,'$1些');
+  return (o&&ne?(l==='en'?o+'・'+ne:ne+'・'+o):o||ne)+(de&&!/的$/.test(o)?de:'');}
+/* 漢字上面標假名 */
+function rub(s,r){if(!r)return esc(s);var a=0,b=0,h=hira(s);while(a<s.length&&a<r.length&&/[\u3041-\u309f]/.test(h.charAt(a))&&h.charAt(a)===r.charAt(a))a++;while(b<s.length-a&&b<r.length-a&&/[\u3041-\u309f]/.test(h.charAt(h.length-1-b))&&h.charAt(h.length-1-b)===r.charAt(r.length-1-b))b++;
+  return esc(s.slice(0,a))+'<ruby>'+esc(s.slice(a,s.length-b))+'<rt>'+esc(r.slice(a,r.length-b))+'</rt></ruby>'+esc(s.slice(s.length-b));}
+function bH(l,w,bare){return l==='ja'?w.ps.filter(function(p){return !bare||!p.p;}).map(function(p){return rub(p.s,p.r);}).join(''):esc(bare?w.b:w.t);}
+function bCard(k,i){var c=OCX[k],l=c.l,LG=OL[l],w=c.ws[i],q=w.q,mn=q.filter(function(p){return p.k!==2;}),m=mn[0]||q[0],h;ocur={k:k,i:i,t:bSay(w,1),w:w.b,p:{z:bG(l,w)}};
+  h='<div class="card oc"><p class="huge" lang="'+LG+'">'+bH(l,w,1)+'</p><p class="rom">'+esc(bRom(l,w))+'</p><p class="om">'+esc(q.length===1&&m.z?m.z:ocur.p.z||'（這個字還沒有中文字義）')+'</p>';
+  if(q.length>1)h+='<table class="tb">'+q.map(function(p){return '<tr><th lang="'+LG+'">'+rub(p.s,l==='ja'?p.r:'')+'</th><td>'+esc(p.z||p.e||'（還沒有中文字義）')+(p.g?'<br><small>'+esc(p.g)+'</small>':'')+(p.k!==2&&p.d&&p.d!==p.s&&!/^'/.test(p.d)?'<br><small>原形：<bdi lang="'+LG+'">'+esc(p.d)+'</bdi></small>':'')+'</td></tr>';}).join('')+'</table>';
+  else if(m){if(m.g)h+='<p>'+esc(m.g)+'。</p>';if(m.d&&m.d!==m.s&&m.d.toLowerCase()!==m.s.toLowerCase())h+='<p>原形：<bdi lang="'+LG+'">'+esc(m.d)+'</bdi></p>';}
+  if(m&&!m.z&&m.e)h+='<p><small>英文意思：'+esc(m.e)+'</small></p>';
+  if(m&&m.k!==2)h+='<p><small>「<bdi lang="'+LG+'">'+esc(m.d||m.s)+'</bdi>」在'+CO.b+'聖經裡出現約 '+m.n+' 次。</small></p>';
+  return h+'<div class="row">'+playBtn([LG,ocur.t],{},'聽','big2')+playBtn([LG,ocur.t],{slow:1,b:1},'慢慢聽')+(ocur.p.z?btn('owadd','收進複習'):'')+(cloud?btn('owai','請 AI 解釋'):'')+'</div><div id="oai" aria-live="polite"></div></div>';}
 /* ---------- 跟讀：唸一個字，停一下讓人跟著讀，最後整節再唸一遍 ---------- */
 var fl=null,wl=null;
-function flGroups(k){var c=OCX[k],n=S.fn||1,a=[],g=[];c.ws.forEach(function(w,i){g.push(i);if(g.length>=n||/[,.;·]\|/.test(w)){a.push(g);g=[];}});if(g.length)a.push(g);return a;}
-function flText(k,g){var c=OCX[k];return g.map(function(i){return c.ws[i].split('|')[0].replace(/\//g,'').replace(/[,.;·]+$/,'');}).join(' ');}
+function flN(c){return c.lv?S.fl||1:S.fn||1;}
+function flGroups(k){var c=OCX[k],n=flN(c),a=[],g=[];c.ws.forEach(function(w,i){g.push(i);if(g.length>=(n===9?{en:8,ja:5,ko:4}[c.l]||3:n)||(c.lv?/[,.;:!?、。，！？—」』][”’」』）)]*$/.test(w.t):/[,.;·]\|/.test(w))){a.push(g);g=[];}});if(g.length)a.push(g);return a;}
+function flText(k,g){var c=OCX[k];if(c.lv)return g.map(function(i){return bSay(c.ws[i],g.length===1||i===g[g.length-1]);}).join(c.l==='ja'?'':' ');return g.map(function(i){return c.ws[i].split('|')[0].replace(/\//g,'').replace(/[,.;·]+$/,'');}).join(' ');}
+function flInfo(k,g){var c=OCX[k];if(c.lv)return {h:g.map(function(i){return bH(c.l,c.ws[i],i===g[g.length-1]);}).join(c.l==='ja'?'':' '),r:g.map(function(i){return bRom(c.l,c.ws[i],g.length>1);}).join(' ').replace(/\] \[/g,' '),z:g.map(function(i){return bG(c.l,c.ws[i]);}).join('　')};
+  return {h:esc(flText(k,g)),r:ORIG.rom(c.l,flText(k,g)),z:g.map(function(i){return ORIG.parse(c.l,c.ws[i],lexE(c.l)).g;}).join('　')};}
 function flStart(k){if(!OCX[k])return;flStop();Array.prototype.forEach.call(V.querySelectorAll('[id^=op-]'),function(b){b.innerHTML='';});ocur=null;
   fl={k:k,g:flGroups(k),i:0,ph:'hear'};var LG=OL[OCX[k].l];
-  if(cloud){pre=fl.g.map(function(g){return [LG,flText(k,g),0,SLOW];});pre.push([LG,plainV(OCX[k].l,OCX[k].ws),0,SLOW]);}
+  if(cloud){pre=fl.g.map(function(g){return [LG,flText(k,g),0,SLOW];});pre.push([LG,cSay(OCX[k]),0,SLOW]);}
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){if(fl)wl=w;else w.release();},function(){});}catch(e){}
   document.body.classList.add('fol');flSay();if(cloud&&!preOn)preGo();}
 function flStop(){if(!fl)return;clearTimeout(fl.t);fl=null;pre=[];hush();flMark(null);if(wl){try{wl.release();}catch(e){}wl=null;}document.body.classList.remove('fol');var b=$('flb');if(b)b.innerHTML='';}
@@ -304,13 +370,13 @@ function flMark(g){Array.prototype.forEach.call(V.querySelectorAll('.ov .on'),fu
 function flDraw(){var c=OCX[fl.k],LG=OL[c.l],all=fl.i>=fl.g.length,g=fl.g[fl.i],h,q=fl.ph;
   var st=fl.pause?'已暫停':q==='turn'?'換您讀':q==='done'?'這一節讀完了':all?'整節慢慢聽一遍':'先聽';
   h='<p class="fs'+(q==='turn'&&!fl.pause?' me':'')+'" role="status">'+st+'<small>'+esc(c.ref)+(all?'':'　'+(fl.i+1)+'／'+fl.g.length)+'</small></p>';
-  if(!all)h+='<p class="fw"><b lang="'+LG+'">'+esc(flText(fl.k,g))+'</b><span>'+esc(ORIG.rom(c.l,flText(fl.k,g)))+'<br>'+esc(g.map(function(i){return ORIG.parse(c.l,c.ws[i],lexE(c.l)).g;}).join('　'))+'</span></p>';
+  if(!all){var fi=flInfo(fl.k,g);h+='<p class="fw'+(c.lv&&fi.h.replace(/<rt>.*?<\/rt>|<[^>]*>/g,'').length>(c.l==='en'?14:7)?' fwl':'')+'"><b lang="'+LG+'">'+fi.h+'</b><span>'+esc(fi.r)+'<br>'+esc(fi.z)+'</span></p>';}
   if(q==='done'){var ks=Object.keys(OCX),nx=ks[ks.indexOf(fl.k)+1];h+='<div class="row">'+btn('flre','再跟讀一次')+(nx?btn('fl0','下一節','big2',nx):'')+btn('flx','結束')+'</div>';}
   else h+='<div class="row">'+btn('flre2','再聽')+btn('flp',fl.pause?'繼續':'暫停','big2')+btn('flx','結束')+'</div>';
-  if(fl.pause||q==='done')h+='<div class="seg" role="group" aria-label="一次讀幾個字">'+[[1,'一次一個字'],[3,'一次三個字']].map(function(x){return btn('fln',x[1],(S.fn||1)===x[0]?'on':'',x[0]);}).join('')+'</div><div class="seg" role="group" aria-label="停頓長短">'+[[1,'停頓短一點'],[2,'停頓長一點']].map(function(x){return btn('flg',x[1],(S.fg||1)===x[0]?'on':'',x[0]);}).join('')+'</div>';
+  if(fl.pause||q==='done')h+='<div class="seg" role="group" aria-label="一次讀幾個字">'+(c.lv?[[1,'一個字'],[3,'三個字'],[9,'一小句']]:[[1,'一次一個字'],[3,'一次三個字']]).map(function(x){return btn('fln',x[1],flN(c)===x[0]?'on':'',x[0]);}).join('')+'</div><div class="seg" role="group" aria-label="停頓長短">'+[[1,'停頓短一點'],[2,'停頓長一點']].map(function(x){return btn('flg',x[1],(S.fg||1)===x[0]?'on':'',x[0]);}).join('')+'</div>';
   $('flb').innerHTML=h;}
-function flSay(){var me=fl,all=fl.i>=fl.g.length,c=OCX[fl.k],t=all?plainV(c.l,c.ws):flText(fl.k,fl.g[fl.i]);clearTimeout(fl.t);fl.pause=0;fl.ph='hear';flDraw();flMark(all?c.ws.map(function(_,i){return i;}):fl.g[fl.i]);
-  speak(OL[c.l],t,{slow:1},function(no){if(fl!==me||me.pause)return;if(no){me.pause=1;return flDraw();}
+function flSay(){var me=fl,all=fl.i>=fl.g.length,c=OCX[fl.k],t=all?cSay(c):flText(fl.k,fl.g[fl.i]);clearTimeout(fl.t);fl.pause=0;fl.ph='hear';flDraw();flMark(all?c.ws.map(function(_,i){return i;}):fl.g[fl.i]);
+  speak(OL[c.l],t,{slow:1,b:1},function(no){if(fl!==me||me.pause)return;if(no){me.pause=1;return flDraw();}
     var d=au.duration;if(!(d>0&&d<120))d=t.length*0.12;me.ph='turn';flDraw();
     me.t=setTimeout(function(){if(fl!==me||me.pause)return;if(all){me.ph='done';flDraw();flMark(null);}else{me.i++;flSay();}},(d*((S.fg||1)===2?2:1.2)+((S.fg||1)===2?1.6:0.7))*1000);});}
 function flPause(){if(!fl||fl.pause||fl.ph==='done')return;clearTimeout(fl.t);hush();fl.pause=1;flDraw();}
@@ -413,7 +479,7 @@ function listen(ok,sel,fail,lang){if(sr){try{sr.stop();}catch(e){}return;}hush()
   try{sr.start();var b=V.querySelector(sel);b.className='rec on';b.lastChild.textContent='我在聽，說完會自動停';}catch(e3){sr=null;srBad=true;fail('');}}
 
 /* ---------- 其他分頁 ---------- */
-function vTalk(){if(CO.or)return vRead();function it(i){var d=TALKS[i];return btn('talk','<b>'+esc(d.title)+'</b><small>'+esc(d.goal)+'</small>','',i);}
+function vTalk(){function it(i){var d=TALKS[i];return btn('talk','<b>'+esc(d.title)+'</b><small>'+esc(d.goal)+'</small>','',i);}
   function grp(t,ids){return '<details class="unit"><summary><b>'+esc(t)+'</b><small>'+ids.length+' 個任務</small></summary><div class="opts">'+ids.map(it).join('')+'</div></details>';}
   function ids(a){return a.filter(function(l){return TALKS[l.id];}).map(function(l){return l.id;});}
   paint('<div class="pad"><h1>'+CO.n+'對話</h1><p>每次對話都有一個任務。把事情辦成就過關，文法小錯不擋關。</p>'+btn('airand',IC.mic+'<span>和 AI 自由練</span>','big')+'<p class="note">'+(cloud?'今天還可以用 AI '+aiLeft()+' 次。':'AI 對話要在正式網址上才能使用；下面的任務對話現在就能練。')+'</p>'+
@@ -447,7 +513,7 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
     function std(){post(body(VO[x[0]][0],x[1]),function(b){play(b,'標準');},function(){put(nm,'失敗（'+lastErr+'）');one();});}
     if(v)post(body(v,x[1]),function(b){play(b,'HD');},function(){put('HD '+LANG[x[0]],'不能用（'+lastErr+'），改用標準');std();});else std();})();}
 var upd=0;
-function go(t){flStop();if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';({today:vToday,talk:vTalk,review:vReview,map:vMap,me:vMe})[t]();
+function go(t){flStop();if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';if(t==='talk'&&CO.or)t=tab='bible';({today:vToday,talk:vTalk,bible:vRead,review:vReview,map:vMap,me:vMe})[t]();
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){if(b.getAttribute('data-v')===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 
 /* ---------- 事件 ---------- */
@@ -457,7 +523,7 @@ function on(a,v,el){if(fl&&a.indexOf('fl')!==0)flStop();var s=cur&&cur.st[cur.i]
  case 'flp':if(fl.pause)flSay();else flPause();break;
  case 'flre2':flSay();break;
  case 'flre':fl.i=0;fl.g=flGroups(fl.k);flSay();break;
- case 'fln':S.fn=+v;save();var fd=fl.ph==='done',fw=fd?0:fl.i<fl.g.length?fl.g[fl.i][0]:-1;fl.g=flGroups(fl.k);if(!fd){if(fw<0)fl.i=fl.g.length;else fl.g.some(function(x,i){fl.i=i;return x.indexOf(fw)>=0;});}else fl.i=fl.g.length;flDraw();break;
+ case 'fln':if(OCX[fl.k].lv)S.fl=+v;else S.fn=+v;save();var fd=fl.ph==='done',fw=fd?0:fl.i<fl.g.length?fl.g[fl.i][0]:-1;fl.g=flGroups(fl.k);if(!fd){if(fw<0)fl.i=fl.g.length;else fl.g.some(function(x,i){fl.i=i;return x.indexOf(fw)>=0;});}else fl.i=fl.g.length;flDraw();break;
  case 'flg':S.fg=+v;save();flDraw();break;
  case 'tab':if(v!=='review'||tab!=='review')rv=null;go(v);break;
  case 'home':case 'quit':go('today');break;
@@ -466,10 +532,10 @@ function on(a,v,el){if(fl&&a.indexOf('fl')!==0)flStop();var s=cur&&cur.st[cur.i]
  case 'next':next();break;
  case 'back':cur.i--;step();break;
  case 'ow':var kv=v.split(':'),pn=$('op-'+kv[0]),was=el.className==='on';Array.prototype.forEach.call(V.querySelectorAll('.ov .on'),function(b){b.className='';});Array.prototype.forEach.call(V.querySelectorAll('[id^=op-]'),function(b){b.innerHTML='';});if(was){ocur=null;break;}el.className='on';pn.innerHTML=oCard(kv[0],+kv[1]);speak(OL[OCX[kv[0]].l],ocur.t,{});if(pn.scrollIntoView)pn.scrollIntoView({block:'nearest',behavior:'smooth'});break;
- case 'owadd':var oz=[OL[OCX[ocur.k].l],ocur.t,ocur.p.z];if(!S.cards[oz[0]+'|'+oz[1]])rate(oz,false);toast('已收進複習，明天會出現');break;
+ case 'owadd':var oc=OCX[ocur.k],oz=[OL[oc.l],ocur.w||ocur.t,ocur.p.z];if(oc.lv)oz.push(bRom(oc.l,oc.ws[ocur.i]));if(!S.cards[oz[0]+'|'+oz[1]])rate(oz,false);toast('已收進複習，明天會出現');break;
  case 'owai':oAsk();break;
  case 'ri':S.ri=+v;save();vRead();break;
- case 'rgo2':var rp=v.split(':');S.rd[CO.or]=[rp[0],+rp[1]];save();tab='talk';vRead();break;
+ case 'rgo2':var rp=v.split(':');S.rd[rL()]=[rp[0],+rp[1]];save();tab='bible';vRead();break;
  case 'play':speak(said[v][0],said[v][1],said[v][2]);break;
  case 'ans':var ok=s._o[v]===s.o[0],f=$('fb');el.className=ok?'good':'bad';f.className='fb '+(ok?'good':'bad');f.textContent=ok?'答對了。'+s.w+(s.rr?'　讀音：'+s.rr:''):'不是這個，再試一次。';if(!ok)el.disabled=true;else{Array.prototype.forEach.call(V.querySelectorAll('[data-a=ans]'),function(b){b.disabled=true;});nextBtn();}break;
  case 'flip':$('rv').innerHTML=reveal(s.l);speak(s.l[0],s.l[1]);foot(btn('rate','還要再練','',0)+btn('rate','想起來了','big',1));break;
@@ -522,10 +588,10 @@ function on(a,v,el){if(fl&&a.indexOf('fl')!==0)flStop();var s=cur&&cur.st[cur.i]
 function font(){document.documentElement.style.fontSize=S.fs+'px';}
 document.addEventListener('click',function(e){var b=e.target;while(b&&b!==document&&!(b.getAttribute&&b.getAttribute('data-a')))b=b.parentNode;if(!b||b===document)return;unlock();on(b.getAttribute('data-a'),b.getAttribute('data-v'),b);});
 document.addEventListener('input',function(e){var p=e.target.getAttribute('data-p');if(p!=null){S.plan[p]=e.target.value;save();}});
-document.addEventListener('change',function(e){var k=e.target.getAttribute('data-r');if(!k)return;var p=S.rd[CO.or]||RSTART[CO.or][0];S.rd[CO.or]=k==='b'?[e.target.value,1]:[p[0],+e.target.value];save();vRead();});
+document.addEventListener('change',function(e){var k=e.target.getAttribute('data-r');if(!k)return;S.rd=S.rd||{};var p=S.rd[rL()]||RSTART[rL()][0];S.rd[rL()]=k==='b'?[e.target.value,1]:[p[0],+e.target.value];save();vRead();});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='ti'){if(ai)aiSay(e.target.value);else hear(e.target.value);}});
 if(window.speechSynthesis)speechSynthesis.getVoices();
-window.YTBT={state:function(){return S;},exam:function(){return ex;},slot:function(){return tk&&slot();}};
+window.YTBT={bx:[BX,bW,bRom,bG,bSay],state:function(){return S;},exam:function(){return ex;},slot:function(){return tk&&slot();}};
 font();go('today');
 if('serviceWorker' in navigator&&/^https/.test(location.protocol)&&/github\.io$/.test(location.hostname)){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){upd=1;if(document.body.className!=='in')location.reload();}had=true;});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update();});})['catch'](function(){});}
 })();

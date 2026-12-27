@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <title>語言學習通</title>
-<meta name="claude:search" content="給中文母語初學者的美式英文學習 App。先用七天學會所有語言都要解決的七件事，再用五十三天練會點餐、問路、購物等生活任務，另有日文與韓文課程，以及聖經希伯來文、新約希臘文原文課程與逐字讀經。有聽辨、跟讀、排句子、任務對話、複習、語言地圖和救急卡，大字、一次一步。">
+<meta name="claude:search" content="給中文母語初學者的美式英文學習 App。先用七天學會所有語言都要解決的七件事，再用五十三天練會點餐、問路、購物等生活任務，另有日文與韓文課程，以及聖經希伯來文、新約希臘文原文課程與逐字讀經，也能用英文、日文、韓文聖經學語言。有聽辨、跟讀、排句子、任務對話、複習、語言地圖和救急卡，大字、一次一步。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b3fa0">
 <meta property="og:title" content="語言學習通">
@@ -71,6 +71,7 @@ dl{display:grid;grid-template-columns:3rem 1fr;gap:.3rem .5rem;margin:0 0 .9rem}
 #toast{position:fixed;left:1rem;right:1rem;bottom:6rem;margin:auto;max-width:600px;background:var(--ink);color:var(--bg);border-radius:.7rem;padding:.7rem 1rem;opacity:0;pointer-events:none;z-index:9}#toast.on{opacity:1}
 [lang=he-IL]{direction:rtl;unicode-bidi:isolate;font-family:"SBL Hebrew","Ezra SIL","Times New Roman","Noto Serif Hebrew","Noto Sans Hebrew",serif}[lang=el-GR]{font-family:"Times New Roman","Noto Serif","Noto Sans",serif}bdi{font-size:1.15em}.huge[lang=he-IL]{font-size:2.3rem;text-align:left;line-height:1.5}.huge[lang=el-GR]{font-size:2rem}.line b[lang=he-IL]{font-size:1.6rem;display:inline-block}.line b[lang=el-GR]{font-size:1.35rem}
 .ov{display:flex;flex-wrap:wrap;gap:.35rem .3rem;font-size:1.75rem;line-height:1.5;margin:.5rem 0}.ov[lang=el-GR]{font-size:1.4rem}.ov button{font:inherit;min-height:52px;padding:.1rem .45rem;border:0;border-bottom:3px solid var(--line);border-radius:.4rem .4rem 0 0;background:none}.ov .on{background:#ffd23f;color:#14203d}.ov small{display:block;direction:ltr;font:max(15px,.75rem)/1.35 "PingFang TC","Noto Sans TC",sans-serif;color:var(--sub)}.ov .on small{color:#14203d}
+.lv,.ov[lang=ko-KR],.ov[lang=ja-JP]{font-size:1.3rem}.ov.lv{gap:.3rem .15rem}.ov.lv button{padding:.1rem .3rem;min-height:48px}.ov[lang=ja-JP] button{padding-top:.35rem}rt{font-size:.62em;color:var(--sub);line-height:1.2}.on rt{color:#14203d}.fw b,.huge{word-break:keep-all}.fw b[lang=ja-JP]{word-break:normal}.fwl b{font-size:1.4rem!important}.fw b[lang=ja-JP]{line-height:1.7}.huge[lang=ja-JP]{line-height:1.7}
 #flb{display:none}.fol #flb{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:40rem;margin:auto;background:var(--bg);border-top:4px solid #ffd23f;padding:.8rem 1.1rem calc(.8rem + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(20,32,61,.18)}.fol #v{padding-bottom:22rem}.fol nav{visibility:hidden}.fs{font-size:1.25rem;font-weight:700;margin:0;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.35rem .7rem;border-radius:.6rem}.fs small{font-weight:400}.fs.me{background:#ffd23f;color:#14203d}.fw{display:flex;align-items:center;gap:1rem;margin:.4rem 0;flex-wrap:wrap}.fw b{font-size:2.2rem;line-height:1.4}.fw b[lang=el-GR]{font-size:1.7rem}#flb .row{margin:.4rem 0 0}#flb .seg{margin:.5rem 0 0}.vh{flex-wrap:wrap;gap:.4rem}.vh button:not(.ic){padding:.4rem .75rem}.vh b{min-width:1.7rem}
 .tb{border-collapse:collapse;width:100%;margin:.7rem 0}.tb th,.tb td{border-bottom:1px solid var(--line);padding:.45rem .3rem;text-align:left;vertical-align:middle}.tb th{font-size:1.5rem;font-weight:700;white-space:nowrap;width:1%;padding-right:1.2rem;unicode-bidi:isolate}
 .abc{display:grid;gap:.5rem;margin:1rem 0}.abc button{display:flex;align-items:center;gap:1rem;text-align:left}.abc button>b{font-size:2.3rem;line-height:1.4;width:3rem;text-align:center;flex:none}.abc span{flex:1}.abc small{display:block}.abc svg{flex:none;color:var(--pri)}
@@ -78,7 +79,7 @@ dl{display:grid;grid-template-columns:3rem 1fr;gap:.3rem .5rem;margin:0 0 .9rem}
 @media(max-width:26rem){.bar li{width:1.65rem;height:1.65rem;line-height:1.65rem;font-size:.85rem}.bar{gap:.2rem;padding-left:.2rem;padding-right:.4rem}.bar .txt{font-size:.85rem;padding:.2rem}.bar small{font-size:.7rem}}
 </style></head><body>
 <main id="v"></main>
-<nav aria-label="主要分頁"><button data-a="tab" data-v="today">今天</button><button data-a="tab" data-v="talk">對話</button><button data-a="tab" data-v="review">複習</button><button data-a="tab" data-v="map">地圖</button><button data-a="tab" data-v="me">我的</button></nav>
+<nav aria-label="主要分頁"><button data-a="tab" data-v="today">今天</button><button data-a="tab" data-v="talk">對話</button><button data-a="tab" data-v="bible">讀經</button><button data-a="tab" data-v="review">複習</button><button data-a="tab" data-v="map">地圖</button><button data-a="tab" data-v="me">我的</button></nav>
 <section id="flb" aria-label="跟讀"></section><div id="toast" role="status"></div>
 <script src="pack-common.js"></script><script src="pack-en-us.js"></script><script src="pack-en-60.js"></script><script src="pack-ja.js"></script><script src="pack-ko.js"></script><script src="reading.js"></script><script src="orig.js"></script><script src="pack-he.js"></script><script src="pack-el.js"></script><script src="pack-orig.js"></script><script src="app.js"></script>
 </body></html>

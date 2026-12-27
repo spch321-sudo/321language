@@ -37,3 +37,11 @@ AI 對話沿用 `xiaozhi-proxy`，語音沿用 `azure-tts`，兩者只在 spch32
 資料來源與授權：Westminster Leningrad Codex（公有領域）；詞形分析 Open Scriptures Hebrew Bible（CC BY 4.0）；Nestle 1904 與詞形分析 biblicalhumanities.org（CC0）；Strong 字典 Open Scriptures（CC BY-SA）；和合本（公有領域）。
 
 跟讀（3.1.0）：`app.js` 的 `flStart`、`flSay`。慢速語音由雲端以 `rate:-30%` 合成（`SLOW`），不是把音檔拉長。
+
+## 讀聖經學英文、日文、韓文（3.2.0）
+
+- 資料在 `bible/`：`zh/`（和合本）、`en/`（World English Bible）、`ja/`（口語訳 1955）、`ko/`（개역한글 1961），每語言一個 `lex.json` 字典。都是自動產生，不要手改。
+- 要改中文字義：改 `tools/living/gloss-en.txt`、`gloss-ja.txt`、`gloss-ko.txt`（格式「字 意思」，用 `|` 或換行分隔；後面寫的優先），文法小字在 `gram-ja.txt`、`gram-ko.txt`、`kogram.py`。
+- 重新產生，依序執行 `tools/living/` 的 `tok.py`、`units.py`、`names.py`、`build.py`（用法見檔頭），再執行 `tools/build_sc.py`，並把 `app.js` 讀資料的 `?v=` 加一。
+- 經文來自 321互動聖經；日文振假名來自 open-bibles 的口語訳。
+- 字義來源：Claude 編寫；英文較少見的字用 ECDICT（MIT）；日文、韓文沒有中文字義時顯示英文，來自 JMdict（CC BY-SA）與韓國國立國語院基礎辭典（CC BY-SA 2.0 KR）；英文音標來自 CMU 發音字典。人名地名與和合本逐節對照自動配對。

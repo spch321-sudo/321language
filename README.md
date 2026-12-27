@@ -45,3 +45,15 @@ AI 對話沿用 `xiaozhi-proxy`，語音沿用 `azure-tts`，兩者只在 spch32
 - 重新產生，依序執行 `tools/living/` 的 `tok.py`、`units.py`、`names.py`、`build.py`（用法見檔頭），再執行 `tools/build_sc.py`，並把 `app.js` 讀資料的 `?v=` 加一。
 - 經文來自 321互動聖經；日文振假名來自 open-bibles 的口語訳。
 - 字義來源：Claude 編寫；英文較少見的字用 ECDICT（MIT）；日文、韓文沒有中文字義時顯示英文，來自 JMdict（CC BY-SA）與韓國國立國語院基礎辭典（CC BY-SA 2.0 KR）；英文音標來自 CMU 發音字典。人名地名與和合本逐節對照自動配對。
+
+## 4.0.0 的功能（都在 `app.js`）
+
+| 功能 | 函式 |
+|---|---|
+| 間隔複習：每張卡有自己的間隔 `iv` 與容易度 `e`；舊進度會自動換算 | `mig`、`nextIv`、`grade` |
+| 複習三種考法（說、聽、排），聽寫排句、弱點加強 | `rMode`、`drawRv`、`toks`、`weak` |
+| 今天的操練、每日紀錄 `S.log` | `todo`、`tick` |
+| 耳朵課（停頓用無聲音檔，鎖住螢幕才不會中斷） | `earGo`、`earStep`、`silent` |
+| 我想說、看懂一句：先找課程裡的句子（`find`），再問 AI | `vSay`、`sayAsk` |
+| 找適合的起點 | `vPlace`、`plAns` |
+| 整章連續聽、背經文 | `chStart`、`mmDraw` |

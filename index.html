@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8">
 <title>語言學習通</title>
-<meta name="claude:search" content="給中文母語初學者的美式英文學習 App。先用七天學會所有語言都要解決的七件事，再用五十三天練會點餐、問路、購物等生活任務，另有日文與韓文課程，以及聖經希伯來文、新約希臘文原文課程與逐字讀經，也能用英文、日文、韓文聖經學語言。有聽辨、跟讀、排句子、任務對話、複習、語言地圖和救急卡，大字、一次一步。">
+<meta name="claude:search" content="給中文母語初學者的美式英文學習 App。先用七天學會所有語言都要解決的七件事，再用五十三天練會點餐、問路、購物等生活任務，另有日文與韓文課程，以及聖經希伯來文、新約希臘文原文課程與逐字讀經，也能用英文、日文、韓文聖經學語言。有耳朵課、我想說、背經文、聽辨、跟讀、排句子、任務對話、複習、語言地圖和救急卡，大字、一次一步。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b3fa0">
 <meta property="og:title" content="語言學習通">
@@ -77,9 +77,15 @@ dl{display:grid;grid-template-columns:3rem 1fr;gap:.3rem .5rem;margin:0 0 .9rem}
 .abc{display:grid;gap:.5rem;margin:1rem 0}.abc button{display:flex;align-items:center;gap:1rem;text-align:left}.abc button>b{font-size:2.3rem;line-height:1.4;width:3rem;text-align:center;flex:none}.abc span{flex:1}.abc small{display:block}.abc svg{flex:none;color:var(--pri)}
 .oc{scroll-margin:5rem}[id^=op-]{scroll-margin:6.5rem}.om{font-size:1.35rem;font-weight:700;margin:.2rem 0 .6rem}.vs{border-top:1px solid var(--line);padding:.6rem 0}.vh{display:flex;align-items:center;gap:.6rem}.vh b{font-size:1.2rem;color:var(--pri);min-width:2rem}.vh .ic{width:52px;height:52px;min-height:52px}.vz{color:var(--sub)}.pick label{flex:1;margin:.3rem 0}.pick label:first-child{flex:2}select{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:.6rem;min-height:56px;width:100%;padding:.3rem .5rem}.seg button small{display:block}
 @media(max-width:26rem){.bar li{width:1.65rem;height:1.65rem;line-height:1.65rem;font-size:.85rem}.bar{gap:.2rem;padding-left:.2rem;padding-right:.4rem}.bar .txt{font-size:.85rem;padding:.2rem}.bar small{font-size:.7rem}}
+.todo em{border:2px solid var(--line);background:none}.todo .ok em{background:var(--good);border-color:var(--good);color:var(--bg)}.week{list-style:none;display:flex;gap:.3rem;margin:.9rem 0 .2rem;padding:0}.week li{flex:1;text-align:center}.week b{display:block;height:2rem;line-height:2rem;border-radius:.5rem;background:var(--tint);color:transparent}.week .ok b{background:#ffd23f;color:#14203d}.week .now small{font-weight:700;color:var(--ink)}.week small{display:block}
+.g4{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.7rem 0}.g4 small{display:block}.g4 .big2 small{color:inherit}.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.7rem 0}.nums div{background:var(--tint);border-radius:.7rem;padding:.6rem .3rem;text-align:center}.nums b{display:block;font-size:1.5rem;line-height:1.2}
+.earp{text-align:center}.earp .huge{min-height:4.2rem;margin:1rem 0 .3rem}.earp .fs{justify-content:center}.earp .rom{min-height:1.6rem}.vs.on{background:var(--tint);border-radius:.6rem;padding-left:.5rem;padding-right:.5rem}
+.mmv{font-size:1.3rem;line-height:2.1}.mmv [lang]{display:inline}.mmv button{font:inherit;min-height:44px;padding:0 .25rem;border:0;background:none}.mmv .hid{color:transparent;border-bottom:3px solid var(--line);border-radius:0;background:var(--tint)}.mmv .hid rt{color:transparent}.mmv[lang=he-IL]{font-size:1.7rem}
+.big1 #bigs{display:flex}#bigs{display:none;position:fixed;inset:0;z-index:40;background:var(--bg);flex-direction:column;justify-content:center;padding:1.5rem;gap:1rem;overflow:auto}#bigs b{font-size:3rem;line-height:1.35;overflow-wrap:break-word}textarea{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:.6rem;width:100%;padding:.5rem .7rem;min-height:5.2rem;resize:vertical}
+.mmh .ov{display:none}.vh button:not(.ic) svg{display:none}.vh button svg+span{margin:0}.vh button.ic svg{display:inline}.vs .vh{gap:.3rem}.vs .vh button:not(.ic){padding:.4rem .6rem}#so{scroll-margin:6rem}
 </style></head><body>
 <main id="v"></main>
-<nav aria-label="主要分頁"><button data-a="tab" data-v="today">今天</button><button data-a="tab" data-v="talk">對話</button><button data-a="tab" data-v="bible">讀經</button><button data-a="tab" data-v="review">複習</button><button data-a="tab" data-v="map">地圖</button><button data-a="tab" data-v="me">我的</button></nav>
-<section id="flb" aria-label="跟讀"></section><div id="toast" role="status"></div>
+<nav aria-label="主要分頁"><button data-a="tab" data-v="today">今天</button><button data-a="tab" data-v="talk">對話</button><button data-a="tab" data-v="bible">讀經</button><button data-a="tab" data-v="review">練習</button><button data-a="tab" data-v="map">地圖</button><button data-a="tab" data-v="me">我的</button></nav>
+<section id="flb" aria-label="跟讀"></section><div id="bigs"></div><div id="toast" role="status"></div>
 <script src="pack-common.js"></script><script src="pack-en-us.js"></script><script src="pack-en-60.js"></script><script src="pack-ja.js"></script><script src="pack-ko.js"></script><script src="reading.js"></script><script src="orig.js"></script><script src="pack-he.js"></script><script src="pack-el.js"></script><script src="pack-orig.js"></script><script src="app.js"></script>
 </body></html>

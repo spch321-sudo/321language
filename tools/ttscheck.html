@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>字母聲音檢查</title>
+<body style="font:14px sans-serif"><p>開發用：比較單獨字母和同音字的聲音（MFCC＋DTW，數字越小越像）。</p><p id="st">loading</p><pre id="o" style="white-space:pre-wrap"></pre><div id="c"></div>
+<script>
+var V=(location.search.match(/v=([^&]+)/)||[0,'en-US-EmmaNeural'])[1],T='https://azure-tts.spch321.workers.dev',AC=new OfflineAudioContext(1,16000,16000),C={};
+async function get(t){if(C[t])return C[t];for(var n=0;n<4;n++)try{var r=await fetch(T,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice:V,rate:'+0%',sil:140,silc:140,sile:260,text:t})});if(!r.ok)throw r.status;var b=await AC.decodeAudioData(await r.arrayBuffer());return C[t]=trim(b.getChannelData(0));}catch(e){await new Promise(f=>setTimeout(f,900));}throw 'fail '+t;}
+function trim(x){var m=0,i,a=0,b=x.length-1,q;for(i=0;i<x.length;i++)m=Math.max(m,Math.abs(x[i]));q=m*.03;while(a<b&&Math.abs(x[a])<q)a++;while(b>a&&Math.abs(x[b])<q)b--;return x.slice(Math.max(0,a-160),b+160);}
+function spec(x){var N=400,H=160,F=512,o=[];for(var s=0;s+N<=x.length;s+=H){var re=new Float32Array(F),im=new Float32Array(F);for(var i=0;i<N;i++)re[i]=(x[s+i]-(i?0.97*x[s+i-1]:0))*(0.54-0.46*Math.cos(2*Math.PI*i/(N-1)));fft(re,im);var p=[];for(i=0;i<=F/2;i++)p.push(re[i]*re[i]+im[i]*im[i]);o.push(p);}return o;}
+function fft(r,m){var n=r.length,i,j=0,k,t;for(i=1;i<n;i++){for(k=n>>1;j&k;k>>=1)j^=k;j^=k;if(i<j){t=r[i];r[i]=r[j];r[j]=t;}}for(var l=2;l<=n;l<<=1){var a=-2*Math.PI/l;for(i=0;i<n;i+=l)for(k=0;k<l/2;k++){var c=Math.cos(a*k),s=Math.sin(a*k),p=i+k,q=p+l/2,x=r[q]*c-m[q]*s,y=r[q]*s+m[q]*c;r[q]=r[p]-x;m[q]=m[p]-y;r[p]+=x;m[p]+=y;}}}
+var mel=f=>2595*Math.log10(1+f/700),inv=m=>700*(Math.pow(10,m/2595)-1),P=[];for(var i=0;i<28;i++)P.push(inv(mel(80)+(mel(7600)-mel(80))*i/27)*512/16000);
+function mf(x){var f=spec(x).map(p=>{var e=[];for(var j=1;j<27;j++){var s=0;for(var k=Math.ceil(P[j-1]);k<P[j+1];k++)s+=p[k]*(k<P[j]?(k-P[j-1])/(P[j]-P[j-1]):(P[j+1]-k)/(P[j+1]-P[j]));e.push(Math.log(s+1e-7));}var c=[];for(j=1;j<13;j++){s=0;for(k=0;k<26;k++)s+=e[k]*Math.cos(Math.PI*j*(k+.5)/26);c.push(s);}return c;});return f;}
+function dtw(a,b){var n=a.length,m=b.length,D=[],i,j;for(i=0;i<=n;i++)D.push(new Float64Array(m+1).fill(1e12));D[0][0]=0;for(i=1;i<=n;i++)for(j=1;j<=m;j++){var s=0;for(var k=0;k<12;k++){var d=a[i-1][k]-b[j-1][k];s+=d*d;}D[i][j]=Math.sqrt(s)+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1]);}return D[n][m]/(n+m);}
+function draw(t,x){var S=spec(x),c=document.createElement('canvas'),w=S.length*2,h=130;c.width=w;c.height=h;var g=c.getContext('2d');S.forEach((p,i)=>{for(var y=0;y<h;y++){var v=Math.log10(p[Math.round(y*160/h)]+1e-6);v=Math.max(0,Math.min(1,(v+3)/5));g.fillStyle='rgb('+(255-v*255|0)+','+(255-v*255|0)+','+(255-v*200|0)+')';g.fillRect(i*2,h-1-y,2,1);}});var d=document.createElement('figure');d.style='display:inline-block;margin:4px';d.innerHTML='<figcaption></figcaption>';d.firstChild.textContent=t;d.appendChild(c);document.getElementById('c').appendChild(d);}
+var L='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),H='eigh bee sea dee E. eff gee aitch eye jay kay ell em en oh pea cue are ess tea you vee double-you ex why zee uh fuh ah'.split(' ');
+var EX=['A','A.','a','eigh','ay','Ay.','eh','hay','uh','Letter A.','F','F.','f','eff','Eff.','chef','Letter F.'];
+(async()=>{var o=document.getElementById('o'),q=L.concat(H,EX),n=0;q=q.filter((x,i)=>q.indexOf(x)===i);
+ async function w(){while(n<q.length){var t=q[n++];try{await get(t);}catch(e){o.textContent+=e+'\n';}document.getElementById('st').textContent=n+'/'+q.length;}}await Promise.all([w(),w(),w()]);
+ var M={};for(var t in C)M[t]=mf(C[t]);
+ function near(t,a){return t+' ('+(C[t].length/16|0)+'ms) → '+a.filter(h=>h!==t&&M[h]).map(h=>[dtw(M[t],M[h]),h]).sort((x,y)=>x[0]-y[0]).slice(0,4).map(x=>x[1]+' '+x[0].toFixed(2)).join('、')+'\n';}
+ var s='';L.forEach(l=>{if(M[l])s+=near(l,H);});s+='--\n';EX.forEach(e=>{if(M[e])s+=near(e,EX.concat(H));});o.textContent+=s;EX.forEach(e=>C[e]&&draw(e,C[e]));document.getElementById('st').textContent='DONE';})();
+</script>

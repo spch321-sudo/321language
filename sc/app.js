@@ -1,11 +1,14 @@
 /* 语言学习通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='4.1.0', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='4.1.1', G=['想','听','讲','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural'],'zh-TW':['zh-TW-HsiaoChenNeural'],'zh-CN':['zh-CN-XiaoxiaoNeural']};
 /* 整句用更自然的 HD 真人级语音；单字、字母、相近音用标准语音，发音较稳定 */
 var HD={'en-US':['en-US-Emma','en-US-Andrew','en-US-Jenny','en-US-Brian'],'ja-JP':['ja-JP-Nanami','ja-JP-Masaru'],'ko-KR':['ko-KR-SunHi','ko-KR-Hyunsu']}, hdOff={};
+/* Emma、Andrew、Brian 念单独的字母或很短的字，尾巴会被切掉（F 只剩 0.1 秒）；一两个字改用念得完整的声音。用 tools/ttscheck.html 量过 */
+var SHORTV=['en-US-JennyNeural','en-US-GuyNeural'];
+function stdVoice(lang,text,vi){if(lang==='en-US'&&text.trim().split(/\s+/).length<3)return SHORTV[(vi||0)%2];var a=VO[lang]||[];return a[(vi||0)%a.length];}
 function hdVoice(lang,text,vi){var a=HD[lang];if(!a||hdOff[lang])return '';
   if(lang==='en-US'?text.split(/\s+/).length<3:(text.length<6||!/[\u3041-\u30fa\uac00-\ud7a3]/.test(text)))return '';
   return a[(vi||0)%a.length]+':DragonHDLatestNeural';}
@@ -127,7 +130,9 @@ function body(v,t,sp){return {voice:v,rate:sp||'+0%',sil:140,silc:140,sile:260,t
 /* 顺序：手机里存过的 → HD 语音 → 标准语音 → 再试一次标准语音 */
 var wait={};
 var SLOW='-30%';
-function getAudio(lang,text,vi,ok,bad,sp){if(orOf(lang))text=ORIG.tts(orOf(lang),text);var vs=VO[lang]||[],std=vs[(vi||0)%vs.length],hd=sp?'':hdVoice(lang,text,vi),tx0=sp?sp+'|'+text:text,key=(hd||std)+'|'+tx0;
+function getAudio(lang,text,vi,ok,bad,sp){if(orOf(lang))text=ORIG.tts(orOf(lang),text);
+  if(lang==='ja-JP'&&/^[\u3041-\u30fe][ゃゅょャュョ]?$/.test(text))sp='-50%'; /* 单独一个假名原速只有 0.1 到 0.2 秒，听不清楚 */
+  var std=stdVoice(lang,text,vi),hd=sp?'':hdVoice(lang,text,vi),tx0=sp?sp+'|'+text:text,key=(hd||std)+'|'+tx0;
   if(mem[key])return ok(mem[key]);if(!cloud)return bad();
   if(wait[key]){wait[key].push([ok,bad]);return;}wait[key]=[[ok,bad]];
   function url(k){return location.origin+'/__ytbt/'+hash(k);}
@@ -565,11 +570,12 @@ function vReview(){if(rv&&rv.i<rv.a.length)return drawRv();var done=rv;rv=null;
 
 /* ---------- 耳朵课：免看手机。停顿也用无声的音档播放，锁住屏幕才不会中断 ---------- */
 /* ---------- 字母与拼音：认、写、拼、考。内容在 pack-abc.js ---------- */
+var ENM={A:'e',B:'bi',C:'si',D:'di',E:'i',F:'ɛf',G:'dʒi',H:'etʃ',I:'aɪ',J:'dʒe',K:'ke',L:'ɛl',M:'ɛm',N:'ɛn',O:'o',P:'pi',Q:'kju',R:'ɑr',S:'ɛs',T:'ti',U:'ju',V:'vi',W:'ˈdʌblju',X:'ɛks',Y:'waɪ',Z:'zi'};
 var ab=null, SAMEV=['ㅐㅔ','ㅙㅚㅞ'];
 function abItems(lg,i){var A=ABC[lg],g=A.g[i];if(g._i)return g._i;var o=orOf(lg);
   if(g.k)return g._i=(g.k.match(/[\u05d0-\u05ea][\u05c1\u05c2]?|[^\u05d0-\u05ea]/g)||[]).map(function(k){var a=COURSE[lg].abc.filter(function(x){return x.split('|')[0]===k;})[0].split('|'),w=(A.w[k]||'=').split('='),up=o==='el'?/大[写写] (.)/.exec(a[2])[1]:'';
     return {g:up+k,r:a[2].replace(/；大[写写].*$/,'').replace(/；词尾.*$/,''),nm:a[1],s:a[3],w:w[0],z:w[1],n:/词尾/.test(a[2])?a[2].split('；')[1]:'',k:k};});
-  return g._i=g.c.map(function(x){var p=x.split('|'),r=p[1]||kRom(p[0]);if(p[0]==='を'||p[0]==='ヲ')r='o';return {g:p[0],r:r,s:p[2],w:p[3],z:p[4],n:p[5]||'',k:p[0]};});}
+  return g._i=g.c.map(function(x){var p=x.split('|'),r=p[1]||kRom(p[0]);if(p[0]==='を'||p[0]==='ヲ')r='o';return {g:p[0],r:r,nk:lg==='en-US'&&p[2].length===1?ENM[p[2]]:'',s:p[2],w:p[3],z:p[4],n:p[5]||'',k:p[0]};});}
 function abDone(lg){var d=S.abc[lg]||{},n=0;ABC[lg].g.forEach(function(_,i){if(d[i])n++;});return n;}
 function abRom(lg,w){return orOf(lg)?ORIG.rom(orOf(lg),w):lg==='ja-JP'?kRom(w):lg==='ko-KR'?KO_(w):'';}
 function abPair(lg,s){var i=s.lastIndexOf('=');return {p:s.slice(0,i).split('-'),z:s.slice(i+1)};}
@@ -584,10 +590,10 @@ function abOpen(i){var lg=S.course;document.body.className='in';ab={l:lg,i:i,g:A
 function abFoot(h){return '<footer class="foot">'+h+'</footer>';}
 function abSee(keep){var a=ab.a,x=a[ab.x],lg=ab.l;said=[];ab.m='see';
   paint(abBar(ab.g.t)+'<article class="step">'+ab.g.p.map(function(p){return '<p>'+mixed(p)+'</p>';}).join('')+
-   '<div class="card abd"><p class="abg'+abL(x.g)+'" lang="'+lg+'">'+esc(x.g)+'</p><div><p class="om">'+(x.nm?x.nm+'　':'')+mixed(x.r)+'</p>'+(x.n?'<p>'+mixed(x.n)+'</p>':'')+'</div></div>'+
+   '<div class="card abd"><p class="abg'+abL(x.g)+'" lang="'+lg+'">'+esc(x.g)+'</p><div><p class="om">'+(x.nk?'名字 ['+x.nk+']<br>声音 ':x.nm?x.nm+'　':'')+mixed(x.r)+'</p>'+(x.n?'<p>'+mixed(x.n)+'</p>':'')+'</div></div>'+
    '<div class="row">'+playBtn([lg,x.s],{},x.nm?'听名字':lg==='en-US'&&x.s.length===1?'听名字':'听声音','big2')+(x.w&&x.w!==x.s?playBtn([lg,x.w],{},'听例字'):playBtn([lg,x.s],{slow:1,b:1},'慢慢听'))+'</div>'+
    (x.w?'<p class="abw1"><b lang="'+lg+'">'+esc(x.w)+'</b>　'+esc(lg==='en-US'?'':abRom(lg,x.w))+'　'+esc(x.z)+'</p>':'')+
-   '<p class="q">点一个，听它的声音</p><div class="abx">'+a.map(function(y,i){return btn('abs','<b lang="'+lg+'">'+esc(y.g)+'</b>',i===ab.x?'on':'',i);}).join('')+'</div>'+btn('abr',ab.run?'停止':'从头念一遍，我跟着念','wide')+'</article>'+
+   '<p class="q">'+(x.nk?'点一个，听它的名字':'点一个，听它的声音')+'</p><div class="abx">'+a.map(function(y,i){return btn('abs','<b lang="'+lg+'">'+esc(y.g)+'</b>',i===ab.x?'on':'',i);}).join('')+'</div>'+btn('abr',ab.run?'停止':'从头念一遍，我跟着念','wide')+'</article>'+
    abFoot((ab.g.w===0?'':btn('abp','练写'))+btn('abq','考一考','big')),keep);}
 function abRun(){var me=ab,x=me&&me.a[me.x];if(!x||!me.run)return;abSee(1);speak(me.l,x.s,{},function(no){if(ab!==me||!me.run)return;if(no){me.run=0;return abSee(1);}me.rt=setTimeout(function(){if(ab!==me||!me.run)return;if(me.x>=me.a.length-1){me.run=0;return abSee(1);}me.x++;abRun();},1300);});}
 /* 描写：淡色的字当底，用手指描 */

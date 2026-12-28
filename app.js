@@ -1,7 +1,7 @@
 /* 語言學習通 app.js（ES5） */
 (function(){
 'use strict';
-var VER='4.0.1', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
+var VER='4.1.0', G=['想','聽','講','看','行'], GAP=[1,3,7,14,30,60], DAY=864e5;
 var TTS='https://azure-tts.spch321.workers.dev';
 var VO={'en-US':['en-US-EmmaNeural','en-US-AndrewNeural','en-US-JennyNeural','en-US-BrianNeural'],'ja-JP':['ja-JP-NanamiNeural','ja-JP-KeitaNeural'],'ko-KR':['ko-KR-SunHiNeural','ko-KR-InJoonNeural'],'id-ID':['id-ID-GadisNeural','id-ID-ArdiNeural'],'he-IL':['he-IL-HilaNeural','he-IL-AvriNeural'],'el-GR':['el-GR-AthinaNeural','el-GR-NestorasNeural'],'zh-TW':['zh-TW-HsiaoChenNeural'],'zh-CN':['zh-CN-XiaoxiaoNeural']};
 /* 整句用更自然的 HD 真人級語音；單字、字母、相近音用標準語音，發音較穩定 */
@@ -10,7 +10,7 @@ function hdVoice(lang,text,vi){var a=HD[lang];if(!a||hdOff[lang])return '';
   if(lang==='en-US'?text.split(/\s+/).length<3:(text.length<6||!/[\u3041-\u30fa\uac00-\ud7a3]/.test(text)))return '';
   return a[(vi||0)%a.length]+':DragonHDLatestNeural';}
 var $=function(i){return document.getElementById(i);}, V=$('v');
-function S0(){return {course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{},rd:{},log:{},start:{},mine:[],ri:0,fl:1,fn:1,fg:1,em:1};}
+function S0(){return {course:'en-US',fs:20,short:0,done:{},fin:{},pos:{},cards:{},plan:{},rd:{},log:{},start:{},mine:[],abc:{},abw:{},ri:0,fl:1,fn:1,fg:1,em:1};}
 var S=S0(), tab='today', cur=null, rv=null, tk=null;
 try{var o=JSON.parse(localStorage.getItem('ytbt1')||'{}');for(var kk in o)S[kk]=o[kk];S.fs=+S.fs||20;}catch(e){}
 function save(){try{localStorage.setItem('ytbt1',JSON.stringify(S));}catch(e){}}
@@ -194,7 +194,7 @@ function dueList(all,lg){var n=today0();return cardsOf(lg||S.course).filter(func
 function dk(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(n||0));return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function day(n){return S.log[dk(n)]||{};}
 function tick(k,n){var d=dk(),ks;if(!S.log[d]){S.log[d]={};ks=Object.keys(S.log).sort();while(ks.length>200)delete S.log[ks.shift()];}S.log[d][k]=(S.log[d][k]||0)+(n==null?1:n);save();}
-function did(d){return !!(d.l||d.r||d.e||d.b);}
+function did(d){return !!(d.l||d.r||d.e||d.b||d.a);}
 var lastTap=0;
 function beat(){var n=Date.now(),g=(n-lastTap)/1000;if(lastTap&&g>0&&g<90&&!ear&&!chp)tick('t',Math.round(g));lastTap=n;}
 
@@ -215,7 +215,7 @@ function vToday(){said=[];var L=nextLesson(),n=dueList().length,p=S.pos[L.id]||0
   h+='<section class="hero"><p class="brand"><img src="icon-192.png" alt=""><b>語言學習通</b>'+(cloud?(/\/sc\//.test(location.pathname)?'<a href="../">繁體</a>':'<a href="sc/">简体</a>'):'')+'</p><p>'+(S.fin[MAIN[MAIN.length-1].id]?'課程已完成，歡迎再練':CO.n+'・第 '+L.day+' 天')+'</p><h1>'+esc(L.title)+'</h1><p class="task">'+esc(L.task)+'</p>'+
    btn('open',p?'從上次的地方繼續':'開始今天的課','big',L.id)+
    '<div class="seg" role="group" aria-label="課程長度">'+btn('len','完整版',S.short?'':'on',0)+btn('len','今天只有 10 分鐘',S.short?'on':'',1)+'</div></section>';
-  h+='<div class="pad">'+todo(n)+'</div><div class="pad"><h2 class="t0">我要學</h2><p class="q">生活會話</p><div class="seg" role="group" aria-label="選擇生活會話的語言">'+['en-US','ja-JP','ko-KR'].map(cb).join('')+'</div><p class="q">聖經原文</p><div class="seg" role="group" aria-label="選擇聖經原文">'+['he-IL','el-GR'].map(cb).join('')+'</div></div>';
+  h+='<div class="pad">'+todo(n)+'</div><div class="pad"><h2 class="t0">我要學</h2><p class="q">生活會話</p><div class="seg" role="group" aria-label="選擇生活會話的語言">'+['en-US','ja-JP','ko-KR'].map(cb).join('')+'</div><p class="q">聖經原文</p><div class="seg" role="group" aria-label="選擇聖經原文">'+['he-IL','el-GR'].map(cb).join('')+'</div>'+btn('tab','<b>字母與拼音</b><small>'+(abDone(S.course)?'完成 '+abDone(S.course)+'／'+ABC[S.course].g.length+' 組':'不認識字母的人，從這裡開始')+'</small>','wide','abc')+'</div>';
   function cb(c){return btn('course',c==='he-IL'?'希伯來文<small>舊約</small>':c==='el-GR'?'希臘文<small>新約</small>':COURSE[c].n,S.course===c?'on':'',c);}
   var dn=MAIN.filter(function(l){return S.fin[l.id];}).length;
   function li(l){var d=S.fin[l.id];return '<li>'+btn('open','<em>'+l.day+'</em><span><b>'+esc(l.title)+'</b><small>'+(d?'已完成，可以再練':esc(l.task))+'</small></span>',d?'ok':'',l.id)+'</li>';}
@@ -559,11 +559,76 @@ function vReview(){if(rv&&rv.i<rv.a.length)return drawRv();var done=rv;rv=null;
   function it(a,v,t,s){return '<li>'+btn(a,'<span><b>'+t+'</b><small>'+s+'</small></span>','',v)+'</li>';}
   paint('<div class="pad"><h1>'+CO.n+'練習</h1>'+(done?'<p class="fb good" role="status">這一輪完成了，練了 '+done.a.length+' 次。</p>':'')+
    (n?'<p>有 '+n+' 句快忘了。現在想起來，會記得更久。</p>'+btn('rgo',n>15?'開始複習（先練 15 句）':'開始複習','big',0):k?'<p>今天沒有到期的句子。</p>'+btn('rgo','提前練 10 句','wide',1):'<p>上完第一課，學過的句子會自動排到這裡，在快忘記的時候提醒你。</p>'+btn('home','去上課','big'))+ot+
-   '<h2>換個方式練</h2><ol class="less">'+it('tab','ear','耳朵課','不用看手機，聽中文、想一想、跟著說')+(CO.or?'':it('tab','say','我想說…','打中文或用說的，馬上知道'+CO.b+'怎麼說'))+
+   '<h2>換個方式練</h2><ol class="less">'+it('tab','abc','字母與拼音','認字母、練寫、把聲音拼成字')+it('tab','ear','耳朵課','不用看手機，聽中文、想一想、跟著說')+(CO.or?'':it('tab','say','我想說…','打中文或用說的，馬上知道'+CO.b+'怎麼說'))+
    (CO.or||ls.length<4?'':it('dict','','聽寫排句','聽一句，把字排出來，共 10 題'))+(w?it('weak','','弱點加強','常忘記的 '+w+' 句，集中練一輪'):'')+'</ol>'+
    '<h2>我的成果</h2><div class="nums"><div><b>'+k+'</b><small>收進複習</small></div><div><b>'+st+'</b><small>記得牢</small></div><div><b>'+Math.round(m/60)+'</b><small>分鐘（四週）</small></div></div><p class="note">「記得牢」是三週以上不必複習的句子或字。最近四週練了 '+ds+' 天。</p></div>');}
 
 /* ---------- 耳朵課：免看手機。停頓也用無聲的音檔播放，鎖住螢幕才不會中斷 ---------- */
+/* ---------- 字母與拼音：認、寫、拼、考。內容在 pack-abc.js ---------- */
+var ab=null, SAMEV=['ㅐㅔ','ㅙㅚㅞ'];
+function abItems(lg,i){var A=ABC[lg],g=A.g[i];if(g._i)return g._i;var o=orOf(lg);
+  if(g.k)return g._i=(g.k.match(/[\u05d0-\u05ea][\u05c1\u05c2]?|[^\u05d0-\u05ea]/g)||[]).map(function(k){var a=COURSE[lg].abc.filter(function(x){return x.split('|')[0]===k;})[0].split('|'),w=(A.w[k]||'=').split('='),up=o==='el'?/大[寫写] (.)/.exec(a[2])[1]:'';
+    return {g:up+k,r:a[2].replace(/；大[寫写].*$/,'').replace(/；字尾.*$/,''),nm:a[1],s:a[3],w:w[0],z:w[1],n:/字尾/.test(a[2])?a[2].split('；')[1]:'',k:k};});
+  return g._i=g.c.map(function(x){var p=x.split('|'),r=p[1]||kRom(p[0]);if(p[0]==='を'||p[0]==='ヲ')r='o';return {g:p[0],r:r,s:p[2],w:p[3],z:p[4],n:p[5]||'',k:p[0]};});}
+function abDone(lg){var d=S.abc[lg]||{},n=0;ABC[lg].g.forEach(function(_,i){if(d[i])n++;});return n;}
+function abRom(lg,w){return orOf(lg)?ORIG.rom(orOf(lg),w):lg==='ja-JP'?kRom(w):lg==='ko-KR'?KO_(w):'';}
+function abPair(lg,s){var i=s.lastIndexOf('=');return {p:s.slice(0,i).split('-'),z:s.slice(i+1)};}
+function abL(t){t=t.replace(/[\u0591-\u05c7\u0300-\u036f]/g,'');return /[\u3041-\u30ff\uac00-\ud7a3]/.test(t)?t.length>4?' ab5':t.length>2?' ab3':'':t.length>5?' ab3':'';}
+function abJoin(lg,p){return p.join('');}
+function vAbc(){var lg=S.course,A=ABC[lg],d=S.abc[lg]||{},w=abWeak(lg).length,nx=-1;A.g.forEach(function(_,i){if(nx<0&&!d[i])nx=i;});
+  paint('<div class="pad">'+btn('tab','返回','txt','today')+'<h1>'+A.t+'</h1><p>'+mixed(A.d)+'</p>'+(nx>=0?btn('abo',nx?'繼續：'+A.g[nx].t:'從第一組開始','big',nx):'<p class="fb good">全部學完了！想練哪一組，都可以再打開。</p>')+btn('abb','拼拼看：自己組出聲音','wide')+(w>1?btn('abw','常錯的 '+w+' 個，再練一次','wide'):'')+
+   '<h2>一組一組學</h2><p>完成 '+abDone(lg)+'／'+A.g.length+' 組。每組大約 5 分鐘。</p><ol class="less">'+A.g.map(function(g,i){var it=abItems(lg,i);return '<li>'+btn('abo','<em>'+(d[i]?'✓':i+1)+'</em><span><b>'+esc(g.t)+'</b><small lang="'+lg+'" class="abs">'+esc(it.slice(0,10).map(function(x){return x.g;}).join(lg==='en-US'||orOf(lg)?'  ':' '))+(it.length>10?' …':'')+'</small></span>',d[i]?'ok':'',i)+'</li>';}).join('')+'</ol></div>');}
+function abBar(t){return '<header class="bar">'+btn('abh','離開','txt')+'<b class="abt">'+esc(t)+'</b></header>';}
+function abOpen(i){var lg=S.course;document.body.className='in';ab={l:lg,i:i,g:ABC[lg].g[i],a:abItems(lg,i),x:0,m:'see'};
+  if(cloud){pre=[];ab.a.forEach(function(x){pre.push([lg,x.s,0]);if(x.w&&x.w!==x.s)pre.push([lg,x.w,0]);});if(!preOn)preGo();}abSee();}
+function abFoot(h){return '<footer class="foot">'+h+'</footer>';}
+function abSee(keep){var a=ab.a,x=a[ab.x],lg=ab.l;said=[];ab.m='see';
+  paint(abBar(ab.g.t)+'<article class="step">'+ab.g.p.map(function(p){return '<p>'+mixed(p)+'</p>';}).join('')+
+   '<div class="card abd"><p class="abg'+abL(x.g)+'" lang="'+lg+'">'+esc(x.g)+'</p><div><p class="om">'+(x.nm?x.nm+'　':'')+mixed(x.r)+'</p>'+(x.n?'<p>'+mixed(x.n)+'</p>':'')+'</div></div>'+
+   '<div class="row">'+playBtn([lg,x.s],{},x.nm?'聽名字':lg==='en-US'&&x.s.length===1?'聽名字':'聽聲音','big2')+(x.w&&x.w!==x.s?playBtn([lg,x.w],{},'聽例字'):playBtn([lg,x.s],{slow:1,b:1},'慢慢聽'))+'</div>'+
+   (x.w?'<p class="abw1"><b lang="'+lg+'">'+esc(x.w)+'</b>　'+esc(lg==='en-US'?'':abRom(lg,x.w))+'　'+esc(x.z)+'</p>':'')+
+   '<p class="q">點一個，聽它的聲音</p><div class="abx">'+a.map(function(y,i){return btn('abs','<b lang="'+lg+'">'+esc(y.g)+'</b>',i===ab.x?'on':'',i);}).join('')+'</div>'+btn('abr',ab.run?'停止':'從頭唸一遍，我跟著唸','wide')+'</article>'+
+   abFoot((ab.g.w===0?'':btn('abp','練寫'))+btn('abq','考一考','big')),keep);}
+function abRun(){var me=ab,x=me&&me.a[me.x];if(!x||!me.run)return;abSee(1);speak(me.l,x.s,{},function(no){if(ab!==me||!me.run)return;if(no){me.run=0;return abSee(1);}me.rt=setTimeout(function(){if(ab!==me||!me.run)return;if(me.x>=me.a.length-1){me.run=0;return abSee(1);}me.x++;abRun();},1300);});}
+/* 描寫：淡色的字當底，用手指描 */
+function abWrite(){var x=ab.a[ab.x],lg=ab.l;said=[];ab.m='write';
+  paint(abBar('練寫')+'<article class="step"><p>用手指沿著淡色的字描。'+(lg==='he-IL'?'大多由上往下寫。':'大多由上往下、由左往右寫。')+'描三遍，再不看字寫一遍。</p><canvas id="cv" aria-label="寫字的地方"></canvas><div class="row">'+playBtn([lg,x.s],{},'聽')+btn('abc0','擦掉')+btn('abc1',ab.nog?'顯示底字':'藏起底字')+'</div><p class="note">第 '+(ab.x+1)+' 個，共 '+ab.a.length+' 個：'+mixed(x.r)+'。這裡不檢查筆順。</p></article>'+abFoot(btn('abv','看字母')+(ab.x<ab.a.length-1?btn('abn','下一個','big'):btn('abq','考一考','big'))));abCanvas();}
+function abCanvas(){var c=$('cv'),r=Math.min(3,window.devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight,k=c.getContext('2d'),g=ab.a[ab.x].g,cs=getComputedStyle(document.documentElement),lg=ab.l,on=false,s;c.width=W*r;c.height=H*r;k.scale(r,r);
+  k.strokeStyle=cs.getPropertyValue('--line');k.globalAlpha=.5;k.setLineDash([6,8]);k.beginPath();k.moveTo(0,H/2);k.lineTo(W,H/2);k.moveTo(W/2,0);k.lineTo(W/2,H);k.stroke();k.setLineDash([]);
+  if(!ab.nog){s=H*.78;var f=orOf(lg)?'"SBL Hebrew","Times New Roman","Noto Serif Hebrew",serif':lg==='ja-JP'?'"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif':lg==='ko-KR'?'"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif':'"Helvetica Neue",Arial,sans-serif';k.font=s+'px '+f;var mw=k.measureText(g).width;if(mw>W*.86){s*=W*.86/mw;k.font=s+'px '+f;}k.globalAlpha=.55;k.fillStyle=cs.getPropertyValue('--line');k.textAlign='center';k.textBaseline='alphabetic';var mt=k.measureText(g),up=mt.actualBoundingBoxAscent||s*.7,dn=mt.actualBoundingBoxDescent||0;k.fillText(g,W/2,H/2+(up-dn)/2);}
+  k.globalAlpha=1;k.strokeStyle=k.fillStyle=cs.getPropertyValue('--pri');k.lineWidth=12;k.lineCap=k.lineJoin='round';
+  function pt(e){var b=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return [t.clientX-b.left,t.clientY-b.top];}
+  function dn_(e){on=true;var p=pt(e);k.beginPath();k.arc(p[0],p[1],6,0,7);k.fill();k.beginPath();k.moveTo(p[0],p[1]);e.preventDefault();}
+  function mv(e){if(!on)return;var p=pt(e);k.lineTo(p[0],p[1]);k.stroke();e.preventDefault();}function up_(){on=false;}
+  if(window.PointerEvent){c.onpointerdown=function(e){try{c.setPointerCapture(e.pointerId);}catch(x){}dn_(e);};c.onpointermove=mv;c.onpointerup=c.onpointercancel=up_;}else{c.addEventListener('touchstart',dn_,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',up_);c.onmousedown=dn_;c.onmousemove=mv;c.onmouseup=up_;}}
+/* 考：聽聲音選字母、看字母選讀音、把字拼出來 */
+function abSame(x,y){return x.r===y.r||x.s===y.s||SAMEV.some(function(v){return v.indexOf(x.g)>=0&&v.indexOf(y.g)>=0;});}
+function abOpts(x,a,bad){var o=[x];shuffle(a).forEach(function(y){if(o.length<4&&y!==x&&!(bad&&bad(y))&&o.every(function(z){return !abSame(z,y);}))o.push(y);});return shuffle(o);}
+function abQuiz(){var lg=ab.l,a=ab.a,en1=lg==='en-US',q=[];ab.m='quiz';
+  shuffle(a).slice(0,ab.weak?10:7).forEach(function(x,i){var word=en1&&x.w&&(x.s===x.w||i%2),t=word?'w':!en1&&i%2?'r':'h',o=abOpts(x,ab.all||a,word?function(y){return x.w.indexOf(y.k.replace(/_e$/,'').slice(-2).toLowerCase().replace(/^(.)\1$/,'$1'))>=0&&y.k.length<3;}:null);if(o.length>1)q.push({t:t,x:x,o:o});});
+  if(!ab.weak)ab.g.s.slice(0,4).forEach(function(s){var p=abPair(lg,s),all=[];ab.g.s.forEach(function(z){all=all.concat(abPair(lg,z).p);});a.forEach(function(y){if(en1&&!/_/.test(y.k)&&y.k.length<4)all.push(y.k.length===2&&y.k.charAt(0).toLowerCase()===y.k.charAt(1)&&y.k!=='ee'&&y.k!=='oo'?y.k.charAt(1):y.k);});var ex=shuffle(all.filter(function(z,i){return p.p.indexOf(z)<0&&all.indexOf(z)===i&&!a.some(function(y){return y.k===z&&a.some(function(w){return w!==y&&w.r===y.r&&p.p.indexOf(w.k)>=0;});});})).slice(0,2);q.push({t:'s',p:p.p,z:p.z,w:abJoin(lg,p.p),b:shuffle(p.p.concat(ex)),u:[]});});
+  ab.q=q;ab.j=0;ab.ok=0;ab.n=q.length;abAsk();}
+function abAsk(keep){var q=ab.q[ab.j],lg=ab.l,h;said=[];if(!q)return abEnd();
+  h=abBar('考一考　'+(ab.j+1)+'／'+ab.q.length)+'<article class="step">';
+  if(q.t==='s'){h+='<h1>聽一聽，把字拼出來</h1><p class="om">'+esc(q.z)+'</p><div class="row">'+playBtn([lg,q.w],{},'播放','big2')+playBtn([lg,q.w],{slow:1,b:1},'慢慢聽')+'</div><div class="slots abl"'+(lg==='he-IL'?' dir="rtl"':'')+'>'+(q.u.map(function(k,i){return btn('abu','<b lang="'+lg+'">'+esc(q.b[k])+'</b>','',i);}).join('')||'<span>點下面的積木</span>')+'</div>'+(q.d?'':'<div class="abx">'+q.b.map(function(b,k){return q.u.indexOf(k)<0?btn('abk','<b lang="'+lg+'">'+esc(b)+'</b>','',k):'';}).join('')+'</div>')+
+     (q.d?'<p class="fb '+(q.bad?'bad':'good')+'" role="status">'+(q.bad?'答案是：':'拼對了：')+'<b lang="'+lg+'">'+esc(q.p.join(' + '))+' = '+esc(q.w)+'</b>　'+esc(lg==='en-US'?'':abRom(lg,q.w))+'</p>':q.u.length>=q.p.length?'<p class="fb bad" role="status">還不對。點上面的積木拿下來，再聽一次。</p>':'')+'</article>'+abFoot(q.d?btn('abj','下一題','big'):btn('abg','看答案'));}
+  else{h+='<h1>'+(q.t==='h'?'你聽到哪一個？':q.t==='w'?'聽這個字，裡面有哪一個？':'這個怎麼唸？')+'</h1>'+(q.t==='r'?'<p class="abg'+abL(q.x.g)+'" lang="'+lg+'">'+esc(q.x.g)+'</p>':'<div class="row">'+playBtn([lg,q.t==='w'?q.x.w:q.x.s],{},'播放','big2')+playBtn([lg,q.t==='w'?q.x.w:q.x.s],{slow:1,b:1},'慢慢聽')+'</div>')+
+    '<div class="'+(q.t==='r'?'opts':'abx four')+'">'+q.o.map(function(y,i){var c=q.d?(y===q.x?'good':i===q.c?'bad':''):'';return btn('aba',q.t==='r'?mixed((y.nm?y.nm+'　':'')+y.r):'<b lang="'+lg+'">'+esc(y.g)+'</b>',c,i);}).join('')+'</div>'+
+    (q.d?'<p class="fb '+(q.bad?'bad':'good')+'" role="status">'+(q.bad?'答案是：':'答對了：')+'<b lang="'+lg+'">'+esc(q.x.g)+'</b>　'+mixed(q.x.r)+(q.x.w?'　<bdi lang="'+lg+'">'+esc(q.x.w)+'</bdi> '+esc(q.x.z):'')+'</p>':'')+'</article>'+abFoot(q.d?btn('abj','下一題','big'):'');}
+  paint(h,keep);if(!keep&&q.t!=='r')speak(lg,q.t==='s'?q.w:q.t==='w'?q.x.w:q.x.s,{});}
+function abNote(x,ok){var m=S.abw[ab.l]=S.abw[ab.l]||{};if(!ok)m[x.g]=Math.min(4,(m[x.g]||0)+2);else if(m[x.g]&&!--m[x.g])delete m[x.g];save();}
+function abWeak(lg){var m=S.abw[lg]||{},a=[],seen={};ABC[lg].g.forEach(function(_,i){abItems(lg,i).forEach(function(x){if(m[x.g]&&!seen[x.g]){seen[x.g]=1;a.push(x);}});});return a;}
+function abEnd(){var p=ab.ok/ab.n>=0.8||ab.n-ab.ok<2,lg=ab.l,L=ABC[lg].g.length;tick('a');if(p&&!ab.weak){(S.abc[lg]=S.abc[lg]||{})[ab.i]=1;save();}
+  paint('<div class="pad"><h1>'+(p?'這一組學會了！':'快要學會了')+'</h1><p>第一次就答對 '+ab.ok+' 題，共 '+ab.n+' 題。'+(p?'':'答對八成就過關。再聽一遍，會更清楚。')+'</p>'+(p?(!ab.weak&&ab.i+1<L?btn('abo','下一組：'+esc(ABC[lg].g[ab.i+1].t),'big',ab.i+1):''):btn('abq','再考一次','big')+(ab.weak?'':btn('abo','回去聽字母','wide',ab.i)))+btn('abh','回到字母與拼音','wide')+'</div>');document.body.className='';}
+/* 拼拼看：選前面、後面的聲音，馬上聽到合起來的字 */
+function abBuild(keep){var lg=S.course,A=ABC[lg],B=A.b,b=vAbc.b=vAbc.b&&vAbc.b.l===lg?vAbc.b:{l:lg,i:0,v:0,f:0},h='',big='',r='',z='',s,eq;said=[];
+  function row(t,a,k,f){return '<p class="q">'+t+'</p><div class="abx sm">'+a.map(function(x,i){return btn('ab'+k,'<b lang="'+lg+'">'+esc(f?f(x):x)+'</b>',b[k==='1'?'i':k==='2'?'v':'f']===i?'on':'',i);}).join('')+'</div>';}
+  if(lg==='en-US'){var R=Object.keys(B),W=B[R[b.v]].split(',').map(function(x){return x.split('=');}),y=R[b.v],e=/e$/.test(y)&&y.length===3;if(b.i>=W.length)b.i=0;big=W[b.i][0];z=W[b.i][1];s=big;eq=big.slice(0,big.length-y.length)+' + '+y;h=row('先選後面的聲音',R,'2',function(x){return '-'+x;})+row('再換前面的字母',W,'1',function(x){return x[0].slice(0,x[0].length-y.length);})+(e?'<p class="note">字尾的 e 不發聲，前面的母音唸長音。</p>':'');}
+  else if(lg==='ja-JP'){var K=Object.keys(A.rows),k=K[b.i],q=A.rows[k],y3=/ゃ/.test(q),V5=y3?['a','u','o']:['a','i','u','e','o'],C=y3?q.split(' '):q.split('');if(b.v>=V5.length)b.v=0;while(C[b.v]===' '||!C[b.v])b.v=0;big=C[b.v];var kt=big.replace(/[\u3041-\u3096]/g,function(c){return String.fromCharCode(c.charCodeAt(0)+96);});s=kt;r=big==='を'?'o':kRom(big);eq=(k||'（沒有子音）')+' + '+V5[b.v];big+='　'+kt;h=row('子音',K.map(function(x){return x||'無';}),'1')+row('母音',V5,'2');z='左邊平假名，右邊片假名'+(!y3&&C.indexOf(' ')>=0?'。這一行沒有空著的那幾個音':'');}
+  else if(lg==='ko-KR'){var I='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',VV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',FF=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ',ii=B.i.split(''),vv=B.v.split(''),ff=B.f.split('');big=s=String.fromCharCode(44032+I.indexOf(ii[b.i])*588+VV.indexOf(vv[b.v])*28+FF.indexOf(ff[b.f]));r=KO_(big);eq=ii[b.i]+' + '+vv[b.v]+(b.f?' + '+ff[b.f]:'');A.bw.split(',').forEach(function(x){x=x.split('=');if(x[0]===big)z='這是一個字：'+x[1];});h=row('前面的子音',ii,'1')+row('母音',vv,'2')+row('下面的子音（可以沒有）',ff,'3',function(x){return x===' '?'無':x;});}
+  else{var c=(lg==='he-IL'?B.i.match(/[\u05d0-\u05ea][\u05bc\u05c1\u05c2]?/g):B.i.split('')),v=B.v.split('|');big=s=c[b.i]+v[b.v];r=ORIG.rom(orOf(lg),big);eq=lg==='he-IL'?'':c[b.i]+' + '+v[b.v];h=row('子音',c,'1')+row('母音',v,'2',function(x){return lg==='he-IL'?'◌'+x:x;});if(lg==='el-GR')z='拼音是學院讀法，聲音是現代讀法，會有一點不同';}
+  ab={l:lg,m:'build',s:s};paint(abBar('拼拼看')+'<article class="step"><div class="card abd2"><p class="abg'+abL(big)+'" lang="'+lg+'">'+esc(big)+'</p><p class="om">'+(eq?'<span lang="'+lg+'">'+esc(eq)+'</span>':'')+(r?'　'+esc(r):'')+'</p><p>'+esc(z)+'</p><div class="row">'+playBtn([lg,s],{},'聽','big2')+playBtn([lg,s],{slow:1,b:1},'慢慢聽')+'</div></div>'+h+'</article>',keep);document.body.className='in';}
+
 var ear=null, ZH=SC?'zh-CN':'zh-TW', silU={};
 function silent(sec){sec=Math.max(0.5,Math.round(sec*2)/2);if(silU[sec])return silU[sec];var n=Math.round(8000*sec)*2,b=new ArrayBuffer(44+n),d=new DataView(b);function w(o,t){for(var i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));}
   w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n,true);
@@ -678,7 +743,7 @@ function test(){var out=[],T=$('ts');function put(n,r){out.push('<li>'+n+'：<b>
     function std(){post(body(VO[x[0]][0],x[1]),function(b){play(b,'標準');},function(){put(nm,'失敗（'+lastErr+'）');one();});}
     if(v)post(body(v,x[1]),function(b){play(b,'HD');},function(){put('HD '+LANG[x[0]],'不能用（'+lastErr+'），改用標準');std();});else std();})();}
 var upd=0;
-function go(t){flStop();chStop();earStop();mm=null;pq=null;document.body.classList.remove('big1');if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';if(t==='talk'&&CO.or)t=tab='bible';({today:vToday,talk:vTalk,bible:vRead,review:vReview,map:vMap,me:vMe,ear:vEar,say:vSay,place:vPlace})[t]();var nv={ear:'review',say:'review',place:'today'}[t]||t;
+function go(t){flStop();chStop();earStop();mm=null;pq=null;if(ab)clearTimeout(ab.rt);ab=null;document.body.classList.remove('big1');if(upd)return location.reload();if(cur&&cur.mode!==S.short)S.pos[cur.L.id]=0;recKill();hush();clearInterval(step.t);cur=null;tk=null;ai=null;ex=null;if(sr){try{sr.abort();}catch(e){}sr=null;}baRec=null;tab=t;document.body.className='';if(t==='talk'&&CO.or)t=tab='bible';({today:vToday,talk:vTalk,bible:vRead,review:vReview,map:vMap,me:vMe,ear:vEar,say:vSay,place:vPlace,abc:vAbc})[t]();var nv={ear:'review',say:'review',place:'today',abc:'today'}[t]||t;
   Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){if(b.getAttribute('data-v')===nv)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 
 /* ---------- 事件 ---------- */
@@ -690,6 +755,24 @@ function on(a,v,el){if(fl&&a.indexOf('fl')!==0)flStop();if(ear&&a.indexOf('ear')
  case 'flre':fl.i=0;fl.g=flGroups(fl.k);flSay();break;
  case 'fln':if(OCX[fl.k].lv)S.fl=+v;else S.fn=+v;save();var fd=fl.ph==='done',fw=fd?0:fl.i<fl.g.length?fl.g[fl.i][0]:-1;fl.g=flGroups(fl.k);if(!fd){if(fw<0)fl.i=fl.g.length;else fl.g.some(function(x,i){fl.i=i;return x.indexOf(fw)>=0;});}else fl.i=fl.g.length;flDraw();break;
  case 'flg':S.fg=+v;save();flDraw();break;
+ case 'abh':go('abc');break;
+ case 'abo':clearTimeout(ab&&ab.rt);abOpen(+v);break;
+ case 'abw':ab={l:S.course,a:abWeak(S.course),weak:1,g:{s:[]}};ab.all=[];ABC[S.course].g.forEach(function(_,i){var w=abItems(S.course,i);if(w.some(function(x){return ab.a.indexOf(x)>=0;}))ab.all=ab.all.concat(w);});document.body.className='in';abQuiz();break;
+ case 'abs':clearTimeout(ab.rt);ab.run=0;ab.x=+v;abSee(1);speak(ab.l,ab.a[ab.x].s,{});break;
+ case 'abr':clearTimeout(ab.rt);hush();ab.run=ab.run?0:1;if(ab.run){ab.x=0;abRun();}else abSee(1);break;
+ case 'abp':clearTimeout(ab.rt);ab.run=0;hush();abWrite();speak(ab.l,ab.a[ab.x].s,{});break;
+ case 'abv':abSee();break;
+ case 'abn':ab.x++;abWrite();speak(ab.l,ab.a[ab.x].s,{});break;
+ case 'abc0':abCanvas();break;
+ case 'abc1':ab.nog=!ab.nog;el.textContent=ab.nog?'顯示底字':'藏起底字';abCanvas();break;
+ case 'abq':clearTimeout(ab.rt);ab.run=0;hush();document.body.className='in';abQuiz();break;
+ case 'aba':var aq=ab.q[ab.j];if(aq.d)break;aq.d=1;aq.c=+v;aq.bad=aq.o[v]!==aq.x;abNote(aq.x,!aq.bad);if(!aq.bad){if(!aq.re)ab.ok++;}else if(!aq.re)ab.q.push({t:aq.t,x:aq.x,o:shuffle(aq.o),re:1});abAsk(1);speak(ab.l,aq.t==='w'?aq.x.w:aq.x.s,{});break;
+ case 'abk':var ak=ab.q[ab.j];ak.u.push(+v);if(ak.u.length===ak.p.length){if(ak.u.map(function(k){return ak.b[k];}).join('|')===ak.p.join('|')){ak.d=1;if(!ak.miss)ab.ok++;}else ak.miss=1;}abAsk(1);if(ak.d)speak(ab.l,ak.w,{});break;
+ case 'abu':var au1=ab.q[ab.j];if(!au1.d){au1.u.splice(+v,1);abAsk(1);}break;
+ case 'abg':var ag=ab.q[ab.j];ag.d=ag.bad=1;abAsk(1);speak(ab.l,ag.w,{});break;
+ case 'abj':ab.j++;abAsk();break;
+ case 'abb':abBuild();speak(ab.l,ab.s,{});break;
+ case 'ab1':case 'ab2':case 'ab3':vAbc.b[a==='ab1'?'i':a==='ab2'?'v':'f']=+v;if(S.course==='en-US'&&a==='ab2')vAbc.b.i=0;abBuild(1);speak(ab.l,ab.s,{});break;
  case 'tab':rv=null;go(v);break;
  case 'home':case 'quit':go('today');break;
  case 'len':if(S.short!==+v){S.short=+v;S.pos={};save();}vToday();break;
@@ -789,7 +872,7 @@ document.addEventListener('input',function(e){var p=e.target.getAttribute('data-
 document.addEventListener('change',function(e){var k=e.target.getAttribute('data-r');if(!k)return;S.rd=S.rd||{};var p=S.rd[rL()]||RSTART[rL()][0];S.rd[rL()]=k==='b'?[e.target.value,1]:[p[0],+e.target.value];save();vRead();});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='sq')on('sayai');if(e.key==='Enter'&&e.target.id==='ti'){if(ai)aiSay(e.target.value);else hear(e.target.value);}});
 if(window.speechSynthesis)speechSynthesis.getVoices();
-window.YTBT={nextIv:nextIv,toks:toks,rv:function(){return rv;},ear:function(){return ear;},pl:function(){return pq;},find:find,bx:[BX,bW,bRom,bG,bSay],state:function(){return S;},exam:function(){return ex;},slot:function(){return tk&&slot();}};
+window.YTBT={ab:function(){return ab;},abItems:abItems,abWeak:abWeak,nextIv:nextIv,toks:toks,rv:function(){return rv;},ear:function(){return ear;},pl:function(){return pq;},find:find,bx:[BX,bW,bRom,bG,bSay],state:function(){return S;},exam:function(){return ex;},slot:function(){return tk&&slot();}};
 font();go('today');
 if('serviceWorker' in navigator&&/^https/.test(location.protocol)&&/github\.io$/.test(location.hostname)){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had){upd=1;if(document.body.className!=='in')location.reload();}had=true;});navigator.serviceWorker.register('sw.js').then(function(r){document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update();});})['catch'](function(){});}
 })();

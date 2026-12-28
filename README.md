@@ -57,3 +57,7 @@ AI 對話沿用 `xiaozhi-proxy`，語音沿用 `azure-tts`，兩者只在 spch32
 | 我想說、看懂一句：先找課程裡的句子（`find`），再問 AI | `vSay`、`sayAsk` |
 | 找適合的起點 | `vPlace`、`plAns` |
 | 整章連續聽、背經文 | `chStart`、`mmDraw` |
+
+## 字母與拼音（4.1.0）
+
+內容全部在 `pack-abc.js`（檔頭有格式說明），五種語言共用同一套畫面：`app.js` 的 `vAbc`（清單）、`abSee`（認）、`abWrite`（寫）、`abQuiz`（考）、`abBuild`（拼拼看）。進度存在 `S.abc`，常錯的字母存在 `S.abw`。希伯來文、希臘文的字母沿用 `pack-he.js`、`pack-el.js` 的 `ABC_HE`、`ABC_EL`。英文音標用 KK。
